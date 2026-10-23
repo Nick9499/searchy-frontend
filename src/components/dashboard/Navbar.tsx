@@ -17,6 +17,8 @@ import {
   Settings,
   LogOut,
   User,
+  Trash2,
+  HardDrive,
 } from 'lucide-react';
 
 interface NavbarProps {
@@ -41,20 +43,42 @@ export const Navbar: React.FC<NavbarProps> = ({
     : 'SY';
 
   return (
-    <header className="w-full border-b bg-background">
+    <header className="w-full border-b bg-background sticky top-0 z-30">
       <div className="container flex h-12 items-center justify-between px-4 sm:px-6 max-w-4xl mx-auto">
-        {/* Brand */}
-        <Link to="/" className="flex items-center gap-2 hover:opacity-90 transition-opacity">
-          <span className="text-sm font-semibold tracking-tight text-foreground">
-            Searchy
-          </span>
-          <span
-            className={`h-1.5 w-1.5 rounded-full ${
-              isBackendConnected ? 'bg-emerald-500' : 'bg-muted-foreground'
-            }`}
-            title={isBackendConnected ? 'Backend connected' : 'Backend offline'}
-          />
-        </Link>
+        {/* Brand & Nav links */}
+        <div className="flex items-center gap-5">
+          <Link to="/" className="flex items-center gap-2 hover:opacity-90 transition-opacity">
+            <span className="text-sm font-semibold tracking-tight text-foreground">
+              Searchy
+            </span>
+            <span
+              className={`h-1.5 w-1.5 rounded-full ${
+                isBackendConnected ? 'bg-emerald-500' : 'bg-muted-foreground'
+              }`}
+              title={isBackendConnected ? 'Backend connected' : 'Backend offline'}
+            />
+          </Link>
+
+          <nav className="flex items-center gap-1 text-xs">
+            <Link
+              to="/"
+              className="px-2.5 py-1 rounded-md text-muted-foreground hover:text-foreground transition-colors inline-flex items-center gap-1.5"
+              activeProps={{ className: 'text-foreground font-medium bg-muted/50' }}
+            >
+              <HardDrive className="h-3.5 w-3.5" />
+              <span>Drive</span>
+            </Link>
+
+            <Link
+              to="/trash"
+              className="px-2.5 py-1 rounded-md text-muted-foreground hover:text-foreground transition-colors inline-flex items-center gap-1.5"
+              activeProps={{ className: 'text-foreground font-medium bg-muted/50' }}
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              <span>Trash</span>
+            </Link>
+          </nav>
+        </div>
 
         {/* Right side controls */}
         <div className="flex items-center gap-1.5">
@@ -101,6 +125,13 @@ export const Navbar: React.FC<NavbarProps> = ({
                   </div>
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  onClick={() => navigate({ to: '/trash' })}
+                  className="cursor-pointer text-xs flex items-center gap-2"
+                >
+                  <Trash2 className="h-3.5 w-3.5 text-muted-foreground" />
+                  <span>Trash</span>
+                </DropdownMenuItem>
                 <DropdownMenuItem
                   onClick={() => navigate({ to: '/settings' })}
                   className="cursor-pointer text-xs flex items-center gap-2"

@@ -7,7 +7,8 @@ import {
 } from '@tanstack/react-router';
 import { useAuth } from '@/context/AuthContext';
 import { Navbar } from '@/components/dashboard/Navbar';
-import { SearchHero } from '@/components/dashboard/SearchHero';
+import { DrivePage } from '@/pages/DrivePage';
+import { TrashPage } from '@/pages/TrashPage';
 import { SettingsPage } from '@/pages/SettingsPage';
 import { AuthCard } from '@/components/auth/AuthCard';
 import { Toaster } from 'sonner';
@@ -46,13 +47,13 @@ const RootComponent: React.FC = () => {
         <>
           <Navbar theme={theme} toggleTheme={toggleTheme} />
 
-          <main className="flex-1 container px-4 sm:px-6 py-8 max-w-4xl mx-auto">
+          <main className="flex-1 container px-4 sm:px-6 py-6 max-w-4xl mx-auto">
             <Outlet />
           </main>
 
           <footer className="border-t py-4 text-center text-[11px] text-muted-foreground">
             <div className="container px-4 max-w-4xl mx-auto flex items-center justify-between">
-              <span>Searchy</span>
+              <span>Searchy Drive</span>
               <button
                 onClick={toggleTheme}
                 className="hover:text-foreground transition-colors"
@@ -86,7 +87,13 @@ const rootRoute = createRootRoute({
 const indexRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/',
-  component: SearchHero,
+  component: DrivePage,
+});
+
+const trashRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/trash',
+  component: TrashPage,
 });
 
 const settingsRoute = createRoute({
@@ -95,7 +102,7 @@ const settingsRoute = createRoute({
   component: SettingsPage,
 });
 
-const routeTree = rootRoute.addChildren([indexRoute, settingsRoute]);
+const routeTree = rootRoute.addChildren([indexRoute, trashRoute, settingsRoute]);
 
 export const router = createRouter({ routeTree });
 

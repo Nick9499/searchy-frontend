@@ -1,5 +1,12 @@
 import axios, { AxiosError } from 'axios';
-import type { OtpPurpose, User } from '@/types';
+import type {
+  OtpPurpose,
+  User,
+  FolderItem,
+  FileItem,
+  FolderContentsResponse,
+  TrashResponse,
+} from '@/types';
 
 const TOKEN_KEY = 'searchy_auth_token';
 
@@ -121,6 +128,117 @@ export const authApi = {
   // GET /health
   healthCheck: async () => {
     const res = await api.get<{ status: string }>('/health');
+    return res.data;
+  },
+};
+
+export const folderApi = {
+  // POST /api/folders
+  createFolder: async (data: { name: string; parentId?: string }) => {
+    const res = await api.post<{ folder: FolderItem }>('/api/folders', data);
+    return res.data.folder;
+  },
+
+  // GET /api/folders (root folders)
+  getRootFolders: async () => {
+    const res = await api.get<{ folders: FolderItem[] }>('/api/folders');
+    return res.data.folders;
+  },
+
+  // GET /api/folders/:id
+  getFolderContents: async (id: string) => {
+    const res = await api.get<FolderContentsResponse>(`/api/folders/${id}`);
+    return res.data;
+  },
+
+  // PATCH /api/folders/:id
+  updateFolder: async (id: string, data: { name: string }) => {
+    const res = await api.patch<{ folder: FolderItem }>(`/api/folders/${id}`, data);
+    return res.data.folder;
+  },
+
+  // DELETE /api/folders/:id (moves to trash)
+  deleteFolder: async (id: string) => {
+    const res = await api.delete<{ message: string }>(`/api/folders/${id}`);
+    return res.data;
+  },
+};
+
+export const fileApi = {
+  // POST /api/files/upload
+  uploadFile: async (
+    file: File,
+    folderId?: string,
+    onProgress?: (progressPercent: number) => void
+  ) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    if (folderId) {
+      formData.append('folderId', folderId);
+    }
+
+    const res = await api.post<{ file: FileItem }>('/api/files/upload', formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+      onUploadProgress: (progressEvent) => {
+        if (progressEvent.total && onProgress) {
+          const percent = Math.round((progressEvent.loaded * 100) / progressEvent.total);
+          onProgress(percent);
+        }
+      },
+    });
+    return res.data.file;
+  },
+
+  // GET /api/files (root files)
+  getRootFiles: async () => {
+    const res = await api.get<{ files: FileItem[] }>('/api/files');
+    return res.data.files;
+  },
+
+  // GET /api/files/:id/download
+  getDownloadUrl: async (id: string) => {
+    const res = await api.get<{ file: FileItem; downloadUrl: string }>(
+      `/api/files/${id}/download`
+    );
+    return res.data;
+  },
+
+  // DELETE /api/files/:id (moves to trash)
+  deleteFile: async (id: string) => {
+    const res = await api.delete<{ message: string }>(`/api/files/${id}`);
+    return res.data;
+  },
+
+  // GET /api/files/search?query=...
+  searchFiles: async (query: string) => {
+    const res = await api.get<{ files: FileItem[]; count: number }>(
+      '/api/files/search',
+      { params: { query } }
+    );
+    return res.data;
+  },
+};
+
+export const trashApi = {
+  // GET /api/trash
+  getTrash: async () => {
+    const res = await api.get<TrashResponse>('/api/trash');
+    return res.data;
+  },
+
+  // POST /api/trash/restore
+  restoreItem: async (data: { id: string; type: 'file' | 'folder' }) => {
+    const res = await api.post<{ message: string }>('/api/trash/restore', data);
+    return res.data;
+  },
+
+  // DELETE /api/trash
+  emptyTrash: async () => {
+    const res = await api.delete<{ message: string; deletedFilesCount: number }>(
+      '/api/trash'
+    );
     return res.data;
   },
 };

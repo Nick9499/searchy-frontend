@@ -21,12 +21,36 @@ export interface ApiError {
   errors?: Record<string, string[]>;
 }
 
-export interface SearchItem {
+export interface FolderItem {
   id: string;
-  title: string;
-  category: 'document' | 'file' | 'note' | 'code' | 'query';
-  snippet: string;
+  name: string;
+  userId: string;
+  parentId: string | null;
+  deletedAt: string | null;
+  createdAt: string;
   updatedAt: string;
-  tags: string[];
-  relevanceScore?: number;
+}
+
+export interface FileItem {
+  id: string;
+  name: string;
+  storageKey: string;
+  size: number;
+  mimeType: string;
+  userId: string;
+  folderId: string | null;
+  deletedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface FolderContentsResponse {
+  folder: FolderItem;
+  subFolder: FolderItem[];
+  files: FileItem[];
+}
+
+export interface TrashResponse {
+  folders: FolderItem[];
+  files: FileItem[];
 }
