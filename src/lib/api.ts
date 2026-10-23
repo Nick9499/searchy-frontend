@@ -112,6 +112,12 @@ export const authApi = {
     return res.data;
   },
 
+  // POST /api/users/logout
+  logout: async () => {
+    const res = await api.post<{ message: string }>('/api/users/logout');
+    return res.data;
+  },
+
   // GET /health
   healthCheck: async () => {
     const res = await api.get<{ status: string }>('/health');

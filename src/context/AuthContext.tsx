@@ -270,12 +270,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  const logout = () => {
-    removeStoredToken();
-    setToken(null);
-    setUser(null);
-    setPendingOtp(null);
-    toast.info('Logged out');
+  const logout = async () => {
+    try {
+      await authApi.logout();
+    } catch {
+      // Backend logout endpoint may not exist yet or token expired; safely continue
+    } finally {
+      removeStoredToken();
+      setToken(null);
+      setUser(null);
+      setPendingOtp(null);
+      toast.info('Logged out');
+    }
   };
 
   return (
