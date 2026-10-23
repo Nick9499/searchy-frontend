@@ -223,6 +223,7 @@ export const TrashPage: React.FC = () => {
         onOpenChange={setShowEmptyConfirm}
         title="Empty Trash Permanently?"
         description={`All ${totalItems} items in trash will be permanently deleted from S3 storage and cannot be recovered.`}
+        warning="You can not undo this action"
         confirmText="Empty Trash"
         isDeleting={isEmptying}
         onConfirm={handleEmptyTrash}

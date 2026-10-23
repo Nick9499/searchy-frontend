@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -8,6 +8,8 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { AlertTriangle, Loader2 } from 'lucide-react';
 
 interface ConfirmDeleteDialogProps {
@@ -16,7 +18,10 @@ interface ConfirmDeleteDialogProps {
   title?: string;
   description?: string;
   itemName?: string;
+  warning?: string | boolean;
   confirmText?: string;
+  requireConfirmInput?: boolean;
+  confirmKeyword?: string;
   isDeleting?: boolean;
   onConfirm: () => void | Promise<void>;
 }
@@ -27,19 +32,40 @@ export const ConfirmDeleteDialog: React.FC<ConfirmDeleteDialogProps> = ({
   title = 'Confirm Deletion',
   description,
   itemName,
+  warning,
   confirmText = 'Delete',
+  requireConfirmInput = true,
+  confirmKeyword = 'delete',
   isDeleting = false,
   onConfirm,
 }) => {
+  const [confirmInput, setConfirmInput] = useState('');
+
+  useEffect(() => {
+    if (open) {
+      setConfirmInput('');
+    }
+  }, [open]);
+
+  const isMatch = requireConfirmInput
+    ? confirmInput.trim().toLowerCase() === confirmKeyword.toLowerCase()
+    : true;
+
+  const warningText =
+    typeof warning === 'string'
+      ? warning
+      : warning
+      ? 'You cannot undo this action'
+      : null;
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-sm">
         <DialogHeader>
-          <DialogTitle className="text-base font-semibold flex items-center gap-2 text-destructive">
-            <AlertTriangle className="h-4 w-4" />
+          <DialogTitle className="text-base font-semibold text-foreground">
             {title}
           </DialogTitle>
-          <DialogDescription className="text-xs pt-1">
+          <DialogDescription className="text-xs pt-0.5">
             {description || (
               <>
                 Are you sure you want to delete{' '}
@@ -48,11 +74,43 @@ export const ConfirmDeleteDialog: React.FC<ConfirmDeleteDialogProps> = ({
                 ) : (
                   'this item'
                 )}
-                ? This action can be undone from Trash.
+                ?
               </>
             )}
           </DialogDescription>
         </DialogHeader>
+
+        <div className="space-y-3 py-1">
+          {/* Orange Warning Banner */}
+          {warningText && (
+            <div className="flex items-center gap-2 p-2.5 rounded-md border border-orange-500/30 bg-orange-500/10 text-orange-600 dark:text-orange-400 text-xs">
+              <AlertTriangle className="h-4 w-4 shrink-0 text-orange-500" />
+              <span className="font-medium">{warningText}</span>
+            </div>
+          )}
+
+          {/* Confirm input box */}
+          {requireConfirmInput && (
+            <div className="space-y-1.5">
+              <Label htmlFor="confirm-delete-input" className="text-xs text-muted-foreground">
+                To confirm, type{' '}
+                <span className="font-semibold text-foreground font-mono">
+                  {confirmKeyword}
+                </span>{' '}
+                below:
+              </Label>
+              <Input
+                id="confirm-delete-input"
+                type="text"
+                value={confirmInput}
+                onChange={(e) => setConfirmInput(e.target.value)}
+                placeholder={confirmKeyword}
+                className="h-8 text-xs font-mono"
+                autoComplete="off"
+              />
+            </div>
+          )}
+        </div>
 
         <DialogFooter className="gap-2 sm:gap-0 pt-2">
           <Button
@@ -70,7 +128,7 @@ export const ConfirmDeleteDialog: React.FC<ConfirmDeleteDialogProps> = ({
             variant="destructive"
             size="sm"
             onClick={onConfirm}
-            disabled={isDeleting}
+            disabled={!isMatch || isDeleting}
             className="text-xs"
           >
             {isDeleting ? (

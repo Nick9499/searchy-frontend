@@ -185,7 +185,8 @@ export const SettingsPage: React.FC = () => {
         open={showDeleteConfirm}
         onOpenChange={setShowDeleteConfirm}
         title="Delete Account Permanently?"
-        description="This action is irreversible. All your files, folders, and profile data will be permanently erased."
+        description="All your files, folders, and profile data will be permanently erased."
+        warning="You can not undo this action"
         confirmText="Delete Account"
         isDeleting={isDeleting}
         onConfirm={handleDelete}
