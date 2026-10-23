@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -14,6 +14,7 @@ export const AuthCard: React.FC = () => {
     login,
     signup,
     forgotPassword,
+    googleSignIn,
     pendingOtp,
     isBackendConnected,
   } = useAuth();
@@ -35,6 +36,51 @@ export const AuthCard: React.FC = () => {
   // Forgot password form state
   const [forgotEmail, setForgotEmail] = useState('');
   const [isSubmittingForgot, setIsSubmittingForgot] = useState(false);
+
+  const googleBtnRef = useRef<HTMLDivElement>(null);
+  const [isGoogleSdkReady, setIsGoogleSdkReady] = useState(false);
+  const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
+
+  useEffect(() => {
+    if (!clientId) return;
+
+    const setupGoogle = () => {
+      if (window.google?.accounts?.id) {
+        window.google.accounts.id.initialize({
+          client_id: clientId,
+          callback: async (response) => {
+            if (response.credential) {
+              await googleSignIn(response.credential);
+            }
+          },
+        });
+        setIsGoogleSdkReady(true);
+
+        if (googleBtnRef.current) {
+          googleBtnRef.current.innerHTML = '';
+          window.google.accounts.id.renderButton(googleBtnRef.current, {
+            theme: 'outline',
+            size: 'medium',
+            text: 'continue_with',
+            shape: 'rectangular',
+            width: 334,
+          });
+        }
+      }
+    };
+
+    if (window.google?.accounts?.id) {
+      setupGoogle();
+    } else {
+      const timer = setInterval(() => {
+        if (window.google?.accounts?.id) {
+          clearInterval(timer);
+          setupGoogle();
+        }
+      }, 300);
+      return () => clearInterval(timer);
+    }
+  }, [clientId, googleSignIn]);
 
   const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -73,6 +119,18 @@ export const AuthCard: React.FC = () => {
       }
     } finally {
       setIsSubmittingForgot(false);
+    }
+  };
+
+  const handleGoogleFallbackClick = () => {
+    if (!clientId) {
+      toast.error('VITE_GOOGLE_CLIENT_ID is not configured in .env');
+      return;
+    }
+    if (window.google?.accounts?.id) {
+      window.google.accounts.id.prompt();
+    } else {
+      toast.info('Google Sign-In is initializing. Please click again.');
     }
   };
 
@@ -288,17 +346,21 @@ export const AuthCard: React.FC = () => {
                 </div>
               </div>
 
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  toast.info('Google Sign-In ready. Provide a Google OAuth ID token to connect.');
-                }}
-                className="w-full text-xs font-normal"
-              >
-                Continue with Google
-              </Button>
+              {/* Google Sign In Component */}
+              <div className="w-full flex justify-center">
+                <div ref={googleBtnRef} className={`w-full flex justify-center ${!isGoogleSdkReady ? 'hidden' : ''}`} />
+                {!isGoogleSdkReady && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={handleGoogleFallbackClick}
+                    className="w-full text-xs font-normal"
+                  >
+                    Continue with Google
+                  </Button>
+                )}
+              </div>
             </>
           )}
 
