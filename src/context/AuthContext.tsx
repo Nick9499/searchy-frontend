@@ -22,10 +22,8 @@ interface AuthContextType {
   isLoading: boolean;
   isAuthenticated: boolean;
   isBackendConnected: boolean;
-  isMockMode: boolean;
   pendingOtp: PendingOtpState | null;
   setPendingOtp: (val: PendingOtpState | null) => void;
-  setIsMockMode: (val: boolean) => void;
   login: (email: string, password: string) => Promise<boolean>;
   signup: (name: string, email: string, password: string) => Promise<boolean>;
   verifyOtp: (code: string) => Promise<boolean>;
@@ -33,7 +31,6 @@ interface AuthContextType {
   forgotPassword: (email: string) => Promise<boolean>;
   resetPassword: (code: string, newPassword: string) => Promise<boolean>;
   googleSignIn: (idToken: string) => Promise<boolean>;
-  mockLogin: () => void;
   updateProfile: (data: { name?: string; email?: string }) => Promise<boolean>;
   deleteAccount: () => Promise<boolean>;
   logout: () => void;
@@ -47,10 +44,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [token, setToken] = useState<string | null>(getStoredToken());
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isBackendConnected, setIsBackendConnected] = useState<boolean>(false);
-  const [isMockMode, setIsMockMode] = useState<boolean>(false);
   const [pendingOtp, setPendingOtp] = useState<PendingOtpState | null>(null);
 
-  // Check health and initial user
   const checkBackendAndUser = useCallback(async () => {
     setIsLoading(true);
     try {
@@ -66,8 +61,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         const userData = await authApi.getMe();
         setUser(userData);
         setToken(currentToken);
-      } catch (err) {
-        console.warn('Failed to fetch current user:', err);
+      } catch {
         removeStoredToken();
         setToken(null);
         setUser(null);
@@ -252,26 +246,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  const mockLogin = () => {
-    const mockUser: User = {
-      id: 'demo-user-123',
-      name: 'Cyan Explorer',
-      email: 'demo@searchy.io',
-      createdAt: new Date().toISOString(),
-      isVerified: true,
-    };
-    setUser(mockUser);
-    setToken('mock-jwt-token-searchy');
-    setIsMockMode(true);
-    toast.success('Logged in with Demo Account');
-  };
-
   const updateProfile = async (data: { name?: string; email?: string }): Promise<boolean> => {
-    if (isMockMode) {
-      setUser((prev) => (prev ? { ...prev, ...data } : null));
-      toast.success('Profile updated (Demo Mode)');
-      return true;
-    }
     try {
       const updated = await authApi.updateMe(data);
       setUser(updated);
@@ -284,11 +259,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const deleteAccount = async (): Promise<boolean> => {
-    if (isMockMode) {
-      logout();
-      toast.success('Account deleted (Demo Mode)');
-      return true;
-    }
     try {
       await authApi.deleteMe();
       logout();
@@ -305,7 +275,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setToken(null);
     setUser(null);
     setPendingOtp(null);
-    setIsMockMode(false);
     toast.info('Logged out');
   };
 
@@ -317,10 +286,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isLoading,
         isAuthenticated: !!user && !!token,
         isBackendConnected,
-        isMockMode,
         pendingOtp,
         setPendingOtp,
-        setIsMockMode,
         login,
         signup,
         verifyOtp,
@@ -328,7 +295,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         forgotPassword,
         resetPassword,
         googleSignIn,
-        mockLogin,
         updateProfile,
         deleteAccount,
         logout,

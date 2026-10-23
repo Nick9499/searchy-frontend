@@ -11,11 +11,10 @@ import {
   Lock,
   Mail,
   User as UserIcon,
-  Sparkles,
   ArrowRight,
   Loader2,
   Server,
-  KeyRound
+  KeyRound,
 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -24,7 +23,6 @@ export const AuthCard: React.FC = () => {
     login,
     signup,
     forgotPassword,
-    mockLogin,
     pendingOtp,
     isBackendConnected,
   } = useAuth();
@@ -88,66 +86,47 @@ export const AuthCard: React.FC = () => {
   };
 
   return (
-    <div className="relative w-full max-w-md mx-auto">
-      {/* Decorative ambient cyan glow */}
-      <div className="absolute -top-10 -left-10 h-48 w-48 rounded-full bg-cyan-500/20 blur-3xl -z-10 animate-pulse pointer-events-none" />
-      <div className="absolute -bottom-10 -right-10 h-48 w-48 rounded-full bg-teal-500/20 blur-3xl -z-10 pointer-events-none" />
-
-      <Card className="border-border/60 shadow-2xl glass-panel relative overflow-hidden">
-        {/* Backend Status indicator banner */}
-        <div className="flex items-center justify-between px-6 py-2.5 bg-muted/40 border-b border-border/50 text-xs">
-          <div className="flex items-center gap-1.5">
+    <div className="w-full max-w-md mx-auto">
+      <Card className="border">
+        {/* Backend Status indicator */}
+        <div className="flex items-center justify-between px-6 py-2.5 border-b bg-muted/40 text-xs">
+          <div className="flex items-center gap-2">
             <span
               className={`h-2 w-2 rounded-full ${
-                isBackendConnected ? 'bg-emerald-500 animate-ping' : 'bg-amber-500'
+                isBackendConnected ? 'bg-emerald-500' : 'bg-muted-foreground'
               }`}
             />
-            <span
-              className={`h-2 w-2 rounded-full -ml-3.5 ${
-                isBackendConnected ? 'bg-emerald-500' : 'bg-amber-500'
-              }`}
-            />
-            <span className="text-muted-foreground font-medium flex items-center gap-1">
+            <span className="text-muted-foreground font-medium flex items-center gap-1.5">
               <Server className="h-3 w-3" />
               {isBackendConnected
-                ? 'Backend: Online (port 3000)'
-                : 'Backend: Offline (ready / demo available)'}
+                ? 'Backend Connected'
+                : 'Backend Disconnected (localhost:3000)'}
             </span>
           </div>
-          <button
-            type="button"
-            onClick={mockLogin}
-            className="text-cyan-600 dark:text-cyan-400 hover:underline font-medium text-[11px] flex items-center gap-1"
-          >
-            <Sparkles className="h-3 w-3" /> Quick Demo
-          </button>
         </div>
 
         <CardHeader className="text-center pt-6 pb-4">
-          {/* Logo */}
-          <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-tr from-cyan-500 to-teal-400 text-white shadow-lg cyan-glow">
-            <Search className="h-7 w-7 stroke-[2.5]" />
+          <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+            <Search className="h-5 w-5" />
           </div>
           <CardTitle className="text-2xl font-bold tracking-tight">
-            Searchy<span className="text-cyan-500">.</span>
+            Searchy
           </CardTitle>
-          <CardDescription className="text-sm">
-            AI-powered unified search and document intelligence
+          <CardDescription>
+            Intelligent Search & Knowledge Platform
           </CardDescription>
         </CardHeader>
 
         <CardContent className="px-6 pb-6 pt-0">
-          {/* If there's an active OTP step, render OTP form */}
           {pendingOtp ? (
             <OtpVerificationForm />
           ) : showForgotPassword ? (
-            /* Forgot Password View */
             <div className="space-y-4">
               <div className="text-center space-y-1">
-                <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-cyan-500/10 text-cyan-500 mb-1">
-                  <KeyRound className="h-5 w-5" />
+                <div className="inline-flex h-9 w-9 items-center justify-center rounded-md bg-muted text-foreground mb-1">
+                  <KeyRound className="h-4 w-4" />
                 </div>
-                <h3 className="font-semibold text-lg text-foreground">Forgot Password</h3>
+                <h3 className="font-semibold text-base text-foreground">Forgot Password</h3>
                 <p className="text-xs text-muted-foreground">
                   Enter your email address to receive a 6-digit recovery code.
                 </p>
@@ -157,11 +136,11 @@ export const AuthCard: React.FC = () => {
                 <div className="space-y-1.5">
                   <Label htmlFor="forgot-email">Account Email</Label>
                   <div className="relative">
-                    <Mail className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                    <Mail className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
                     <Input
                       id="forgot-email"
                       type="email"
-                      placeholder="name@company.com"
+                      placeholder="name@example.com"
                       className="pl-9"
                       value={forgotEmail}
                       onChange={(e) => setForgotEmail(e.target.value)}
@@ -172,8 +151,7 @@ export const AuthCard: React.FC = () => {
 
                 <Button
                   type="submit"
-                  variant="cyan"
-                  className="w-full h-10 font-medium"
+                  className="w-full"
                   disabled={isSubmittingForgot}
                 >
                   {isSubmittingForgot ? (
@@ -197,7 +175,6 @@ export const AuthCard: React.FC = () => {
               </form>
             </div>
           ) : (
-            /* Tabs: Login / Sign up */
             <Tabs
               value={activeTab}
               onValueChange={(val) => setActiveTab(val as 'login' | 'signup')}
@@ -214,7 +191,7 @@ export const AuthCard: React.FC = () => {
                   <div className="space-y-1.5">
                     <Label htmlFor="login-email">Email</Label>
                     <div className="relative">
-                      <Mail className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                      <Mail className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
                       <Input
                         id="login-email"
                         type="email"
@@ -236,13 +213,13 @@ export const AuthCard: React.FC = () => {
                           setForgotEmail(loginEmail);
                           setShowForgotPassword(true);
                         }}
-                        className="text-xs text-cyan-600 dark:text-cyan-400 hover:underline"
+                        className="text-xs text-primary hover:underline"
                       >
                         Forgot password?
                       </button>
                     </div>
                     <div className="relative">
-                      <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                      <Lock className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
                       <Input
                         id="login-password"
                         type="password"
@@ -257,8 +234,7 @@ export const AuthCard: React.FC = () => {
 
                   <Button
                     type="submit"
-                    variant="cyan"
-                    className="w-full h-11 text-base font-semibold"
+                    className="w-full"
                     disabled={isLoggingIn}
                   >
                     {isLoggingIn ? (
@@ -280,7 +256,7 @@ export const AuthCard: React.FC = () => {
                   <div className="space-y-1.5">
                     <Label htmlFor="signup-name">Full Name</Label>
                     <div className="relative">
-                      <UserIcon className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                      <UserIcon className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
                       <Input
                         id="signup-name"
                         type="text"
@@ -297,7 +273,7 @@ export const AuthCard: React.FC = () => {
                   <div className="space-y-1.5">
                     <Label htmlFor="signup-email">Email</Label>
                     <div className="relative">
-                      <Mail className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                      <Mail className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
                       <Input
                         id="signup-email"
                         type="email"
@@ -313,7 +289,7 @@ export const AuthCard: React.FC = () => {
                   <div className="space-y-1.5">
                     <Label htmlFor="signup-password">Password</Label>
                     <div className="relative">
-                      <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                      <Lock className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
                       <Input
                         id="signup-password"
                         type="password"
@@ -332,8 +308,7 @@ export const AuthCard: React.FC = () => {
 
                   <Button
                     type="submit"
-                    variant="cyan"
-                    className="w-full h-11 text-base font-semibold"
+                    className="w-full"
                     disabled={isSigningUp}
                   >
                     {isSigningUp ? (
@@ -351,15 +326,14 @@ export const AuthCard: React.FC = () => {
             </Tabs>
           )}
 
-          {/* Social login divider */}
           {!pendingOtp && !showForgotPassword && (
             <div className="mt-6 space-y-4">
               <div className="relative">
                 <div className="absolute inset-0 flex items-center">
-                  <div className="w-full border-t border-border/80" />
+                  <div className="w-full border-t" />
                 </div>
                 <div className="relative flex justify-center text-xs uppercase">
-                  <span className="bg-card px-2 text-muted-foreground font-medium">
+                  <span className="bg-card px-2 text-muted-foreground">
                     Or continue with
                   </span>
                 </div>
@@ -371,7 +345,7 @@ export const AuthCard: React.FC = () => {
                 onClick={() => {
                   toast.info('Google Sign-In ready. Provide a Google OAuth ID token to connect.');
                 }}
-                className="w-full h-10 flex items-center justify-center gap-2 hover:bg-muted/50"
+                className="w-full flex items-center justify-center gap-2"
               >
                 <svg className="h-4 w-4" viewBox="0 0 24 24">
                   <path

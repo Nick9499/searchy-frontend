@@ -18,7 +18,6 @@ export const OtpVerificationForm: React.FC = () => {
   const inputsRef = useRef<(HTMLInputElement | null)[]>([]);
 
   useEffect(() => {
-    // Focus first input
     inputsRef.current[0]?.focus();
   }, []);
 
@@ -127,23 +126,23 @@ export const OtpVerificationForm: React.FC = () => {
   return (
     <div className="w-full space-y-6">
       <div className="text-center space-y-2">
-        <div className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 mb-2 cyan-glow-subtle">
-          <KeyRound className="h-6 w-6" />
+        <div className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-muted text-foreground mb-1">
+          <KeyRound className="h-5 w-5" />
         </div>
-        <div className="flex items-center justify-center gap-2">
-          <Badge variant="cyan">{getPurposeLabel()}</Badge>
+        <div className="flex items-center justify-center">
+          <Badge variant="secondary">{getPurposeLabel()}</Badge>
         </div>
-        <h2 className="text-2xl font-bold tracking-tight text-foreground">
+        <h2 className="text-xl font-bold tracking-tight text-foreground">
           {pendingOtp.title}
         </h2>
-        <p className="text-sm text-muted-foreground max-w-sm mx-auto">
+        <p className="text-xs text-muted-foreground max-w-sm mx-auto">
           {pendingOtp.description}
         </p>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-5">
+      <form onSubmit={handleSubmit} className="space-y-4">
         {/* 6 Digit Inputs */}
-        <div className="flex justify-center gap-2 sm:gap-3">
+        <div className="flex justify-center gap-2">
           {digits.map((digit, idx) => (
             <input
               key={idx}
@@ -157,7 +156,7 @@ export const OtpVerificationForm: React.FC = () => {
               onChange={(e) => handleDigitChange(idx, e.target.value)}
               onKeyDown={(e) => handleKeyDown(idx, e)}
               onPaste={handlePaste}
-              className="h-12 w-11 sm:h-14 sm:w-12 rounded-xl border-2 border-border bg-background text-center text-xl font-bold tracking-wider text-foreground transition-all duration-150 focus:border-cyan-500 focus:outline-none focus:ring-2 focus:ring-cyan-500/20"
+              className="h-11 w-10 rounded-md border border-input bg-transparent text-center text-lg font-bold text-foreground transition-colors focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring"
             />
           ))}
         </div>
@@ -165,10 +164,10 @@ export const OtpVerificationForm: React.FC = () => {
         {/* If Password Reset Mode: New Password inputs */}
         {isResetMode && (
           <div className="space-y-3 pt-2">
-            <div className="space-y-1">
+            <div className="space-y-1.5">
               <Label htmlFor="newPassword">New Password</Label>
               <div className="relative">
-                <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                <Lock className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
                 <Input
                   id="newPassword"
                   type="password"
@@ -180,10 +179,10 @@ export const OtpVerificationForm: React.FC = () => {
                 />
               </div>
             </div>
-            <div className="space-y-1">
+            <div className="space-y-1.5">
               <Label htmlFor="confirmPassword">Confirm New Password</Label>
               <div className="relative">
-                <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                <Lock className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
                 <Input
                   id="confirmPassword"
                   type="password"
@@ -200,8 +199,7 @@ export const OtpVerificationForm: React.FC = () => {
 
         <Button
           type="submit"
-          variant="cyan"
-          className="w-full h-11 text-base font-semibold shadow-cyan-500/25"
+          className="w-full"
           disabled={code.length !== 6 || isSubmitting}
         >
           {isSubmitting ? (
@@ -216,7 +214,7 @@ export const OtpVerificationForm: React.FC = () => {
           )}
         </Button>
 
-        <div className="flex items-center justify-between text-xs text-muted-foreground pt-2">
+        <div className="flex items-center justify-between text-xs text-muted-foreground pt-1">
           <button
             type="button"
             onClick={() => setPendingOtp(null)}
@@ -229,10 +227,10 @@ export const OtpVerificationForm: React.FC = () => {
             type="button"
             onClick={handleResend}
             disabled={cooldown > 0 || isResending}
-            className="inline-flex items-center gap-1 text-cyan-600 dark:text-cyan-400 hover:underline disabled:opacity-50 disabled:no-underline font-medium"
+            className="inline-flex items-center gap-1 text-primary hover:underline disabled:opacity-50 disabled:no-underline font-medium"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${isResending ? 'animate-spin' : ''}`} />
-            {cooldown > 0 ? `Resend code in ${cooldown}s` : 'Resend Code'}
+            {cooldown > 0 ? `Resend in ${cooldown}s` : 'Resend Code'}
           </button>
         </div>
       </form>

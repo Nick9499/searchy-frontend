@@ -33,7 +33,7 @@ export const ProfileDialog: React.FC<ProfileDialogProps> = ({
   open,
   onOpenChange,
 }) => {
-  const { user, updateProfile, deleteAccount, isMockMode } = useAuth();
+  const { user, updateProfile, deleteAccount } = useAuth();
 
   const [name, setName] = useState(user?.name || '');
   const [email, setEmail] = useState(user?.email || '');
@@ -100,13 +100,13 @@ export const ProfileDialog: React.FC<ProfileDialogProps> = ({
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <div className="flex items-center gap-2">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-cyan-500/10 text-cyan-600 dark:text-cyan-400">
-              <UserIcon className="h-5 w-5" />
+            <div className="flex h-9 w-9 items-center justify-center rounded-md bg-muted text-foreground">
+              <UserIcon className="h-4 w-4" />
             </div>
             <div>
-              <DialogTitle className="text-xl">Account Settings</DialogTitle>
+              <DialogTitle className="text-lg">Account Settings</DialogTitle>
               <DialogDescription className="text-xs">
-                Manage your Searchy profile information and preferences
+                Manage your Searchy profile information
               </DialogDescription>
             </div>
           </div>
@@ -114,13 +114,13 @@ export const ProfileDialog: React.FC<ProfileDialogProps> = ({
 
         {showDeleteConfirm ? (
           <div className="space-y-4 py-3">
-            <div className="rounded-xl border border-destructive/30 bg-destructive/10 p-4 text-destructive space-y-2">
-              <div className="flex items-center gap-2 font-semibold">
-                <AlertTriangle className="h-5 w-5" />
+            <div className="rounded-md border border-destructive/30 bg-destructive/10 p-3 text-destructive space-y-2">
+              <div className="flex items-center gap-2 font-medium text-sm">
+                <AlertTriangle className="h-4 w-4" />
                 <span>Delete Account Permanently?</span>
               </div>
               <p className="text-xs leading-relaxed text-destructive/90">
-                This action is irreversible. All your indexed documents, saved search queries, and account tokens will be permanently removed.
+                This action is irreversible. All your data and account tokens will be permanently removed.
               </p>
             </div>
 
@@ -152,30 +152,21 @@ export const ProfileDialog: React.FC<ProfileDialogProps> = ({
           </div>
         ) : (
           <form onSubmit={handleUpdate} className="space-y-4 py-2">
-            {/* User ID & Status Badges */}
-            <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-lg bg-muted/50 border border-border/50 text-xs">
+            <div className="flex items-center justify-between p-3 rounded-md border bg-muted/40 text-xs">
               <div className="flex items-center gap-1.5 text-muted-foreground">
                 <Calendar className="h-3.5 w-3.5" />
                 <span>Member since {formattedDate}</span>
               </div>
-              <div className="flex items-center gap-2">
-                <Badge variant="cyan" className="text-[10px]">
-                  <ShieldCheck className="h-3 w-3 mr-1" />
-                  Verified
-                </Badge>
-                {isMockMode && (
-                  <Badge variant="secondary" className="text-[10px]">
-                    Demo Account
-                  </Badge>
-                )}
-              </div>
+              <Badge variant="secondary" className="text-[10px]">
+                <ShieldCheck className="h-3 w-3 mr-1" />
+                Verified
+              </Badge>
             </div>
 
-            {/* Name Field */}
             <div className="space-y-1.5">
               <Label htmlFor="profile-name">Full Name</Label>
               <div className="relative">
-                <UserIcon className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                <UserIcon className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
                 <Input
                   id="profile-name"
                   type="text"
@@ -187,11 +178,10 @@ export const ProfileDialog: React.FC<ProfileDialogProps> = ({
               </div>
             </div>
 
-            {/* Email Field */}
             <div className="space-y-1.5">
               <Label htmlFor="profile-email">Email Address</Label>
               <div className="relative">
-                <Mail className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                <Mail className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
                 <Input
                   id="profile-email"
                   type="email"
@@ -224,7 +214,6 @@ export const ProfileDialog: React.FC<ProfileDialogProps> = ({
                 </Button>
                 <Button
                   type="submit"
-                  variant="cyan"
                   disabled={isUpdating}
                   className="gap-1.5"
                 >
