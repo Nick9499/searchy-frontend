@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { ArrowLeft, Loader2, Trash2 } from 'lucide-react';
+import { ChevronLeft, Loader2, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 
 export const SettingsPage: React.FC = () => {
@@ -79,7 +79,7 @@ export const SettingsPage: React.FC = () => {
           to="/"
           className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors"
         >
-          <ArrowLeft className="h-3.5 w-3.5" /> Back to Search
+          <ChevronLeft className="h-3.5 w-3.5 -ml-1" /> Back to Search
         </Link>
       </div>
 
