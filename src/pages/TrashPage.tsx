@@ -4,14 +4,7 @@ import type { FolderItem, FileItem } from '@/types';
 import { formatBytes, formatDate } from '@/lib/formatters';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
+import { ConfirmDeleteDialog } from '@/components/common/ConfirmDeleteDialog';
 import { Link } from '@tanstack/react-router';
 import {
   Trash2,
@@ -20,7 +13,6 @@ import {
   FileText,
   ChevronLeft,
   Loader2,
-  AlertTriangle,
 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -225,45 +217,16 @@ export const TrashPage: React.FC = () => {
         </div>
       )}
 
-      {/* Empty Trash Confirmation Dialog */}
-      <Dialog open={showEmptyConfirm} onOpenChange={setShowEmptyConfirm}>
-        <DialogContent className="sm:max-w-sm">
-          <DialogHeader>
-            <DialogTitle className="text-base font-semibold flex items-center gap-2 text-destructive">
-              <AlertTriangle className="h-4 w-4" /> Empty Trash Permanently?
-            </DialogTitle>
-            <DialogDescription className="text-xs">
-              All {totalItems} items in trash will be permanently deleted from S3 storage and cannot be recovered.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter className="gap-2 sm:gap-0 pt-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setShowEmptyConfirm(false)}
-              disabled={isEmptying}
-              className="text-xs"
-            >
-              Cancel
-            </Button>
-            <Button
-              variant="destructive"
-              size="sm"
-              onClick={handleEmptyTrash}
-              disabled={isEmptying}
-              className="text-xs"
-            >
-              {isEmptying ? (
-                <>
-                  <Loader2 className="h-3.5 w-3.5 animate-spin mr-1" /> Emptying...
-                </>
-              ) : (
-                'Empty Trash'
-              )}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      {/* Reusable Confirm Delete Dialog for Emptying Trash */}
+      <ConfirmDeleteDialog
+        open={showEmptyConfirm}
+        onOpenChange={setShowEmptyConfirm}
+        title="Empty Trash Permanently?"
+        description={`All ${totalItems} items in trash will be permanently deleted from S3 storage and cannot be recovered.`}
+        confirmText="Empty Trash"
+        isDeleting={isEmptying}
+        onConfirm={handleEmptyTrash}
+      />
     </div>
   );
 };

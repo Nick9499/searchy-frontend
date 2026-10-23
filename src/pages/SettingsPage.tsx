@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { ConfirmDeleteDialog } from '@/components/common/ConfirmDeleteDialog';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { ChevronLeft, Loader2, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -159,55 +160,36 @@ export const SettingsPage: React.FC = () => {
           </CardDescription>
         </CardHeader>
         <CardContent className="px-5 pb-5">
-          {showDeleteConfirm ? (
-            <div className="space-y-3 rounded-md border border-destructive/30 bg-destructive/5 p-3">
-              <p className="text-xs text-destructive leading-relaxed">
-                Are you sure? This action is irreversible. All your indexed documents and tokens will be permanently erased.
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-xs font-medium text-foreground">Delete Account</p>
+              <p className="text-[11px] text-muted-foreground">
+                Permanently remove this account and logout.
               </p>
-              <div className="flex items-center justify-end gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setShowDeleteConfirm(false)}
-                  disabled={isDeleting}
-                  className="text-xs"
-                >
-                  Cancel
-                </Button>
-                <Button
-                  type="button"
-                  variant="destructive"
-                  size="sm"
-                  onClick={handleDelete}
-                  disabled={isDeleting}
-                  className="text-xs"
-                >
-                  {isDeleting ? 'Deleting...' : 'Confirm Deletion'}
-                </Button>
-              </div>
             </div>
-          ) : (
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-xs font-medium text-foreground">Delete Account</p>
-                <p className="text-[11px] text-muted-foreground">
-                  Permanently remove this account and logout.
-                </p>
-              </div>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => setShowDeleteConfirm(true)}
-                className="text-xs text-destructive hover:bg-destructive/10 hover:text-destructive border-destructive/30"
-              >
-                <Trash2 className="h-3.5 w-3.5 mr-1" /> Delete
-              </Button>
-            </div>
-          )}
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setShowDeleteConfirm(true)}
+              className="text-xs text-destructive hover:bg-destructive/10 hover:text-destructive border-destructive/30"
+            >
+              <Trash2 className="h-3.5 w-3.5 mr-1" /> Delete
+            </Button>
+          </div>
         </CardContent>
       </Card>
+
+      {/* Reusable Confirm Delete Dialog for Account Deletion */}
+      <ConfirmDeleteDialog
+        open={showDeleteConfirm}
+        onOpenChange={setShowDeleteConfirm}
+        title="Delete Account Permanently?"
+        description="This action is irreversible. All your files, folders, and profile data will be permanently erased."
+        confirmText="Delete Account"
+        isDeleting={isDeleting}
+        onConfirm={handleDelete}
+      />
     </div>
   );
 };

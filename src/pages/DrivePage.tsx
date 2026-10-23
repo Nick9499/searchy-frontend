@@ -18,6 +18,8 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { ConfirmDeleteDialog } from '@/components/common/ConfirmDeleteDialog';
+import { FilePreviewDialog } from '@/components/common/FilePreviewDialog';
 import {
   Folder,
   File,
@@ -37,6 +39,7 @@ import {
   ChevronRight,
   Command,
   Loader2,
+  Eye,
 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -44,6 +47,11 @@ interface BreadcrumbItem {
   id: string | null;
   name: string;
 }
+
+type DeleteTarget =
+  | { type: 'file'; item: FileItem }
+  | { type: 'folder'; item: FolderItem }
+  | null;
 
 export const DrivePage: React.FC = () => {
   // Navigation & Location
@@ -71,6 +79,14 @@ export const DrivePage: React.FC = () => {
   const [renameTarget, setRenameTarget] = useState<FolderItem | null>(null);
   const [renameValue, setRenameValue] = useState('');
   const [isRenaming, setIsRenaming] = useState(false);
+
+  // Preview state
+  const [previewFile, setPreviewFile] = useState<FileItem | null>(null);
+  const [isPreviewOpen, setIsPreviewOpen] = useState(false);
+
+  // Delete Confirm state
+  const [deleteTarget, setDeleteTarget] = useState<DeleteTarget>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   // Uploading state
   const [isUploading, setIsUploading] = useState(false);
@@ -240,14 +256,38 @@ export const DrivePage: React.FC = () => {
     }
   };
 
-  // Delete Folder to Trash
-  const handleDeleteFolder = async (folder: FolderItem) => {
+  // Open Preview
+  const handleOpenFilePreview = (file: FileItem) => {
+    setPreviewFile(file);
+    setIsPreviewOpen(true);
+  };
+
+  // Confirm Delete Action
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
+    setIsDeleting(true);
     try {
-      const res = await folderApi.deleteFolder(folder.id);
-      toast.success(res.message || 'Folder moved to trash');
-      setFolders((prev) => prev.filter((f) => f.id !== folder.id));
+      if (deleteTarget.type === 'file') {
+        const file = deleteTarget.item;
+        const res = await fileApi.deleteFile(file.id);
+        toast.success(res.message || 'File moved to trash');
+        setFiles((prev) => prev.filter((f) => f.id !== file.id));
+        setSearchResults((prev) => prev.filter((f) => f.id !== file.id));
+        if (previewFile?.id === file.id) {
+          setIsPreviewOpen(false);
+          setPreviewFile(null);
+        }
+      } else {
+        const folder = deleteTarget.item;
+        const res = await folderApi.deleteFolder(folder.id);
+        toast.success(res.message || 'Folder moved to trash');
+        setFolders((prev) => prev.filter((f) => f.id !== folder.id));
+      }
+      setDeleteTarget(null);
     } catch (err) {
       toast.error(extractErrorMessage(err));
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -256,18 +296,6 @@ export const DrivePage: React.FC = () => {
     try {
       const { downloadUrl } = await fileApi.getDownloadUrl(file.id);
       window.open(downloadUrl, '_blank');
-    } catch (err) {
-      toast.error(extractErrorMessage(err));
-    }
-  };
-
-  // Delete File to Trash
-  const handleDeleteFile = async (file: FileItem) => {
-    try {
-      const res = await fileApi.deleteFile(file.id);
-      toast.success(res.message || 'File moved to trash');
-      setFiles((prev) => prev.filter((f) => f.id !== file.id));
-      setSearchResults((prev) => prev.filter((f) => f.id !== file.id));
     } catch (err) {
       toast.error(extractErrorMessage(err));
     }
@@ -365,7 +393,10 @@ export const DrivePage: React.FC = () => {
                   key={file.id}
                   className="flex items-center justify-between p-3 text-xs hover:bg-muted/30 transition-colors"
                 >
-                  <div className="flex items-center gap-2.5 min-w-0">
+                  <button
+                    onClick={() => handleOpenFilePreview(file)}
+                    className="flex items-center gap-2.5 min-w-0 text-left flex-1 hover:opacity-80"
+                  >
                     {getFileIcon(file.mimeType, file.name)}
                     <span className="font-medium text-foreground truncate max-w-[200px] sm:max-w-md">
                       {file.name}
@@ -373,9 +404,18 @@ export const DrivePage: React.FC = () => {
                     <span className="text-[11px] text-muted-foreground shrink-0">
                       {formatBytes(file.size)}
                     </span>
-                  </div>
+                  </button>
 
                   <div className="flex items-center gap-1">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => handleOpenFilePreview(file)}
+                      className="h-7 w-7 text-muted-foreground hover:text-foreground"
+                      title="Preview file"
+                    >
+                      <Eye className="h-3.5 w-3.5" />
+                    </Button>
                     <Button
                       variant="ghost"
                       size="icon"
@@ -388,7 +428,7 @@ export const DrivePage: React.FC = () => {
                     <Button
                       variant="ghost"
                       size="icon"
-                      onClick={() => handleDeleteFile(file)}
+                      onClick={() => setDeleteTarget({ type: 'file', item: file })}
                       className="h-7 w-7 text-muted-foreground hover:text-destructive"
                       title="Move to trash"
                     >
@@ -520,10 +560,10 @@ export const DrivePage: React.FC = () => {
                               <Edit2 className="h-3 w-3" /> Rename
                             </DropdownMenuItem>
                             <DropdownMenuItem
-                              onClick={() => handleDeleteFolder(folder)}
+                              onClick={() => setDeleteTarget({ type: 'folder', item: folder })}
                               className="text-xs gap-2 text-destructive focus:text-destructive"
                             >
-                              <Trash2 className="h-3 w-3" /> Delete
+                              <Trash2 className="h-3 w-3" /> Move to Trash
                             </DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>
@@ -545,7 +585,10 @@ export const DrivePage: React.FC = () => {
                         key={file.id}
                         className="group flex items-center justify-between p-3 text-xs hover:bg-muted/30 transition-colors"
                       >
-                        <div className="flex items-center gap-2.5 min-w-0">
+                        <button
+                          onClick={() => handleOpenFilePreview(file)}
+                          className="flex items-center gap-2.5 min-w-0 text-left flex-1 hover:opacity-80"
+                        >
                           {getFileIcon(file.mimeType, file.name)}
                           <span className="font-medium text-foreground truncate max-w-[200px] sm:max-w-md">
                             {file.name}
@@ -556,9 +599,18 @@ export const DrivePage: React.FC = () => {
                           <span className="text-[11px] text-muted-foreground hidden sm:inline shrink-0">
                             {formatDate(file.updatedAt)}
                           </span>
-                        </div>
+                        </button>
 
                         <div className="flex items-center gap-1 opacity-80 group-hover:opacity-100">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => handleOpenFilePreview(file)}
+                            className="h-7 w-7 text-muted-foreground hover:text-foreground"
+                            title="Preview file"
+                          >
+                            <Eye className="h-3.5 w-3.5" />
+                          </Button>
                           <Button
                             variant="ghost"
                             size="icon"
@@ -571,7 +623,7 @@ export const DrivePage: React.FC = () => {
                           <Button
                             variant="ghost"
                             size="icon"
-                            onClick={() => handleDeleteFile(file)}
+                            onClick={() => setDeleteTarget({ type: 'file', item: file })}
                             className="h-7 w-7 text-muted-foreground hover:text-destructive"
                             title="Move to trash"
                           >
@@ -587,6 +639,34 @@ export const DrivePage: React.FC = () => {
           )}
         </div>
       )}
+
+      {/* File Preview Dialog */}
+      <FilePreviewDialog
+        file={previewFile}
+        open={isPreviewOpen}
+        onOpenChange={setIsPreviewOpen}
+        onDeleteRequest={(file) => setDeleteTarget({ type: 'file', item: file })}
+      />
+
+      {/* Reusable Confirm Delete Dialog */}
+      <ConfirmDeleteDialog
+        open={!!deleteTarget}
+        onOpenChange={(open) => !open && setDeleteTarget(null)}
+        title={
+          deleteTarget?.type === 'folder'
+            ? 'Move Folder to Trash'
+            : 'Move File to Trash'
+        }
+        itemName={deleteTarget?.item.name}
+        description={
+          deleteTarget?.type === 'folder'
+            ? `Are you sure you want to move folder "${deleteTarget.item.name}" and all of its files to trash?`
+            : undefined
+        }
+        confirmText="Move to Trash"
+        isDeleting={isDeleting}
+        onConfirm={handleConfirmDelete}
+      />
 
       {/* Create Folder Modal */}
       <Dialog open={showNewFolderModal} onOpenChange={setShowNewFolderModal}>
