@@ -4,9 +4,8 @@ import { AuthCard } from '@/components/auth/AuthCard';
 import { Navbar } from '@/components/dashboard/Navbar';
 import { SearchHero } from '@/components/dashboard/SearchHero';
 import { ProfileDialog } from '@/components/dashboard/ProfileDialog';
-import { Button } from '@/components/ui/button';
 import { Toaster } from 'sonner';
-import { Search, Loader2 } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 
 export const AppContent: React.FC = () => {
   const { user, isAuthenticated, isLoading } = useAuth();
@@ -28,21 +27,15 @@ export const AppContent: React.FC = () => {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen w-full flex flex-col items-center justify-center bg-background text-foreground space-y-4">
-        <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-          <Search className="h-5 w-5" />
-        </div>
-        <div className="flex items-center gap-2 text-sm text-muted-foreground font-medium">
-          <Loader2 className="h-4 w-4 animate-spin" />
-          <span>Loading Searchy...</span>
-        </div>
+      <div className="min-h-screen w-full flex items-center justify-center bg-background text-foreground">
+        <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
       </div>
     );
   }
 
   return (
     <div className="min-h-screen flex flex-col bg-background text-foreground">
-      <Toaster position="top-right" richColors theme={theme} closeButton />
+      <Toaster position="bottom-right" theme={theme} />
 
       {isAuthenticated && user ? (
         <>
@@ -52,14 +45,19 @@ export const AppContent: React.FC = () => {
             toggleTheme={toggleTheme}
           />
 
-          <main className="flex-1 container px-4 sm:px-8 py-8 max-w-5xl mx-auto space-y-8">
+          <main className="flex-1 container px-4 sm:px-6 py-8 max-w-4xl mx-auto">
             <SearchHero />
           </main>
 
-          <footer className="border-t py-6 text-center text-xs text-muted-foreground">
-            <div className="container flex flex-col sm:flex-row items-center justify-between gap-4 px-4 sm:px-8 max-w-5xl mx-auto">
-              <span className="font-medium text-foreground">Searchy</span>
-              <p className="text-[11px]">Intelligent Search & Knowledge Platform</p>
+          <footer className="border-t py-4 text-center text-[11px] text-muted-foreground">
+            <div className="container px-4 max-w-4xl mx-auto flex items-center justify-between">
+              <span>Searchy</span>
+              <button
+                onClick={toggleTheme}
+                className="hover:text-foreground transition-colors"
+              >
+                {theme === 'dark' ? 'Light' : 'Dark'}
+              </button>
             </div>
           </footer>
 
@@ -69,16 +67,14 @@ export const AppContent: React.FC = () => {
           />
         </>
       ) : (
-        <div className="flex-1 flex flex-col items-center justify-center px-4 py-12 relative">
-          <div className="absolute top-4 right-4 sm:top-6 sm:right-6">
-            <Button
-              variant="outline"
-              size="sm"
+        <div className="min-h-screen flex flex-col justify-center items-center px-4 py-12 relative">
+          <div className="absolute top-4 right-4">
+            <button
               onClick={toggleTheme}
-              className="text-xs"
+              className="text-xs text-muted-foreground hover:text-foreground transition-colors"
             >
-              {theme === 'dark' ? 'Light mode' : 'Dark mode'}
-            </Button>
+              {theme === 'dark' ? 'Light' : 'Dark'}
+            </button>
           </div>
           <AuthCard />
         </div>

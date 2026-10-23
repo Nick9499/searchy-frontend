@@ -3,8 +3,7 @@ import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Badge } from '@/components/ui/badge';
-import { KeyRound, RefreshCw, ArrowLeft, ShieldCheck, Lock } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 
 export const OtpVerificationForm: React.FC = () => {
@@ -69,7 +68,7 @@ export const OtpVerificationForm: React.FC = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (code.length !== 6) {
-      toast.error('Please enter the complete 6-digit code');
+      toast.error('Enter 6-digit code');
       return;
     }
 
@@ -77,7 +76,7 @@ export const OtpVerificationForm: React.FC = () => {
     try {
       if (isResetMode) {
         if (!newPassword || newPassword.length < 8) {
-          toast.error('New password must be at least 8 characters');
+          toast.error('Password must be at least 8 characters');
           setIsSubmitting(false);
           return;
         }
@@ -110,39 +109,19 @@ export const OtpVerificationForm: React.FC = () => {
     }
   };
 
-  const getPurposeLabel = () => {
-    switch (pendingOtp.purpose) {
-      case 'VERIFY_EMAIL':
-        return 'Email Verification';
-      case 'RESET_PASSWORD':
-        return 'Password Reset';
-      case 'LOGIN_VERIFICATION':
-        return 'Periodic Security Check';
-      default:
-        return 'Security Verification';
-    }
-  };
-
   return (
-    <div className="w-full space-y-6">
-      <div className="text-center space-y-2">
-        <div className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-muted text-foreground mb-1">
-          <KeyRound className="h-5 w-5" />
-        </div>
-        <div className="flex items-center justify-center">
-          <Badge variant="secondary">{getPurposeLabel()}</Badge>
-        </div>
-        <h2 className="text-xl font-bold tracking-tight text-foreground">
+    <div className="w-full space-y-4">
+      <div className="text-center space-y-1">
+        <h3 className="text-sm font-semibold text-foreground">
           {pendingOtp.title}
-        </h2>
-        <p className="text-xs text-muted-foreground max-w-sm mx-auto">
-          {pendingOtp.description}
+        </h3>
+        <p className="text-xs text-muted-foreground">
+          Enter the 6-digit code sent to {pendingOtp.email}
         </p>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-4">
-        {/* 6 Digit Inputs */}
-        <div className="flex justify-center gap-2">
+        <div className="flex justify-center gap-1.5">
           {digits.map((digit, idx) => (
             <input
               key={idx}
@@ -156,61 +135,52 @@ export const OtpVerificationForm: React.FC = () => {
               onChange={(e) => handleDigitChange(idx, e.target.value)}
               onKeyDown={(e) => handleKeyDown(idx, e)}
               onPaste={handlePaste}
-              className="h-11 w-10 rounded-md border border-input bg-transparent text-center text-lg font-bold text-foreground transition-colors focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring"
+              className="h-10 w-9 rounded border border-input bg-transparent text-center text-base font-semibold text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
             />
           ))}
         </div>
 
-        {/* If Password Reset Mode: New Password inputs */}
         {isResetMode && (
-          <div className="space-y-3 pt-2">
-            <div className="space-y-1.5">
-              <Label htmlFor="newPassword">New Password</Label>
-              <div className="relative">
-                <Lock className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-                <Input
-                  id="newPassword"
-                  type="password"
-                  placeholder="Min 8 characters"
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  className="pl-9"
-                  required
-                />
-              </div>
+          <div className="space-y-2 pt-1">
+            <div className="space-y-1">
+              <Label htmlFor="newPassword" className="text-xs">New Password</Label>
+              <Input
+                id="newPassword"
+                type="password"
+                placeholder="Min 8 characters"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                required
+              />
             </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="confirmPassword">Confirm New Password</Label>
-              <div className="relative">
-                <Lock className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-                <Input
-                  id="confirmPassword"
-                  type="password"
-                  placeholder="Repeat new password"
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  className="pl-9"
-                  required
-                />
-              </div>
+            <div className="space-y-1">
+              <Label htmlFor="confirmPassword" className="text-xs">Confirm Password</Label>
+              <Input
+                id="confirmPassword"
+                type="password"
+                placeholder="Repeat password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                required
+              />
             </div>
           </div>
         )}
 
         <Button
           type="submit"
-          className="w-full"
+          className="w-full text-xs font-medium"
+          size="sm"
           disabled={code.length !== 6 || isSubmitting}
         >
           {isSubmitting ? (
             <span className="flex items-center gap-2">
-              <RefreshCw className="h-4 w-4 animate-spin" /> Verifying...
+              <Loader2 className="h-3.5 w-3.5 animate-spin" /> Verifying...
             </span>
+          ) : isResetMode ? (
+            'Reset Password'
           ) : (
-            <span className="flex items-center gap-2">
-              <ShieldCheck className="h-4 w-4" />
-              {isResetMode ? 'Reset Password' : 'Verify & Continue'}
-            </span>
+            'Verify & Continue'
           )}
         </Button>
 
@@ -218,19 +188,18 @@ export const OtpVerificationForm: React.FC = () => {
           <button
             type="button"
             onClick={() => setPendingOtp(null)}
-            className="inline-flex items-center gap-1 hover:text-foreground transition-colors"
+            className="hover:text-foreground text-[11px]"
           >
-            <ArrowLeft className="h-3.5 w-3.5" /> Back to Login
+            Back
           </button>
 
           <button
             type="button"
             onClick={handleResend}
             disabled={cooldown > 0 || isResending}
-            className="inline-flex items-center gap-1 text-primary hover:underline disabled:opacity-50 disabled:no-underline font-medium"
+            className="text-[11px] hover:text-foreground disabled:opacity-40"
           >
-            <RefreshCw className={`h-3.5 w-3.5 ${isResending ? 'animate-spin' : ''}`} />
-            {cooldown > 0 ? `Resend in ${cooldown}s` : 'Resend Code'}
+            {cooldown > 0 ? `Resend (${cooldown}s)` : 'Resend Code'}
           </button>
         </div>
       </form>

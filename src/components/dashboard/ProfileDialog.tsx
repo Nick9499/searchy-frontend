@@ -3,7 +3,6 @@ import { useAuth } from '@/context/AuthContext';
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogFooter,
@@ -11,17 +10,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Badge } from '@/components/ui/badge';
-import {
-  User as UserIcon,
-  Mail,
-  Calendar,
-  ShieldCheck,
-  AlertTriangle,
-  Loader2,
-  Trash2,
-  Save,
-} from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 
 interface ProfileDialogProps {
@@ -63,8 +52,8 @@ export const ProfileDialog: React.FC<ProfileDialogProps> = ({
       if (email !== user.email) payload.email = email;
 
       if (Object.keys(payload).length === 0) {
-        toast.info('No changes detected');
         setIsUpdating(false);
+        onOpenChange(false);
         return;
       }
 
@@ -87,148 +76,103 @@ export const ProfileDialog: React.FC<ProfileDialogProps> = ({
     }
   };
 
-  const formattedDate = user.createdAt
-    ? new Date(user.createdAt).toLocaleDateString('en-US', {
-        year: 'numeric',
-        month: 'short',
-        day: 'numeric',
-      })
-    : 'Recently';
-
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-sm">
         <DialogHeader>
-          <div className="flex items-center gap-2">
-            <div className="flex h-9 w-9 items-center justify-center rounded-md bg-muted text-foreground">
-              <UserIcon className="h-4 w-4" />
-            </div>
-            <div>
-              <DialogTitle className="text-lg">Account Settings</DialogTitle>
-              <DialogDescription className="text-xs">
-                Manage your Searchy profile information
-              </DialogDescription>
-            </div>
-          </div>
+          <DialogTitle className="text-base font-semibold">Account Settings</DialogTitle>
         </DialogHeader>
 
         {showDeleteConfirm ? (
-          <div className="space-y-4 py-3">
-            <div className="rounded-md border border-destructive/30 bg-destructive/10 p-3 text-destructive space-y-2">
-              <div className="flex items-center gap-2 font-medium text-sm">
-                <AlertTriangle className="h-4 w-4" />
-                <span>Delete Account Permanently?</span>
-              </div>
-              <p className="text-xs leading-relaxed text-destructive/90">
-                This action is irreversible. All your data and account tokens will be permanently removed.
-              </p>
-            </div>
+          <div className="space-y-4 py-2">
+            <p className="text-xs text-muted-foreground leading-relaxed">
+              Are you sure you want to delete your account? All your data will be permanently removed.
+            </p>
 
             <DialogFooter className="gap-2 sm:gap-0">
               <Button
                 variant="outline"
+                size="sm"
                 onClick={() => setShowDeleteConfirm(false)}
                 disabled={isDeleting}
+                className="text-xs"
               >
                 Cancel
               </Button>
               <Button
                 variant="destructive"
+                size="sm"
                 onClick={handleDelete}
                 disabled={isDeleting}
-                className="gap-2"
+                className="text-xs"
               >
-                {isDeleting ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin" /> Deleting...
-                  </>
-                ) : (
-                  <>
-                    <Trash2 className="h-4 w-4" /> Yes, Delete My Account
-                  </>
-                )}
+                {isDeleting ? 'Deleting...' : 'Delete Account'}
               </Button>
             </DialogFooter>
           </div>
         ) : (
-          <form onSubmit={handleUpdate} className="space-y-4 py-2">
-            <div className="flex items-center justify-between p-3 rounded-md border bg-muted/40 text-xs">
-              <div className="flex items-center gap-1.5 text-muted-foreground">
-                <Calendar className="h-3.5 w-3.5" />
-                <span>Member since {formattedDate}</span>
-              </div>
-              <Badge variant="secondary" className="text-[10px]">
-                <ShieldCheck className="h-3 w-3 mr-1" />
-                Verified
-              </Badge>
+          <form onSubmit={handleUpdate} className="space-y-3.5 py-1">
+            <div className="space-y-1">
+              <Label htmlFor="profile-name" className="text-xs">
+                Name
+              </Label>
+              <Input
+                id="profile-name"
+                type="text"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                required
+              />
             </div>
 
-            <div className="space-y-1.5">
-              <Label htmlFor="profile-name">Full Name</Label>
-              <div className="relative">
-                <UserIcon className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-                <Input
-                  id="profile-name"
-                  type="text"
-                  className="pl-9"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  required
-                />
-              </div>
+            <div className="space-y-1">
+              <Label htmlFor="profile-email" className="text-xs">
+                Email
+              </Label>
+              <Input
+                id="profile-email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+              />
             </div>
 
-            <div className="space-y-1.5">
-              <Label htmlFor="profile-email">Email Address</Label>
-              <div className="relative">
-                <Mail className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-                <Input
-                  id="profile-email"
-                  type="email"
-                  className="pl-9"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                />
-              </div>
-            </div>
-
-            <DialogFooter className="pt-4 flex flex-col sm:flex-row items-center justify-between gap-2">
-              <Button
+            <div className="pt-2 flex items-center justify-between">
+              <button
                 type="button"
-                variant="ghost"
-                size="sm"
                 onClick={() => setShowDeleteConfirm(true)}
-                className="text-destructive hover:bg-destructive/10 text-xs"
+                className="text-xs text-destructive hover:underline"
               >
-                <Trash2 className="h-3.5 w-3.5 mr-1" /> Delete Account
-              </Button>
+                Delete account
+              </button>
 
-              <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
+              <div className="flex items-center gap-2">
                 <Button
                   type="button"
                   variant="outline"
+                  size="sm"
                   onClick={() => onOpenChange(false)}
+                  className="text-xs"
                 >
                   Cancel
                 </Button>
                 <Button
                   type="submit"
+                  size="sm"
                   disabled={isUpdating}
-                  className="gap-1.5"
+                  className="text-xs"
                 >
                   {isUpdating ? (
-                    <>
-                      <Loader2 className="h-4 w-4 animate-spin" /> Saving...
-                    </>
+                    <span className="flex items-center gap-1.5">
+                      <Loader2 className="h-3 w-3 animate-spin" /> Saving...
+                    </span>
                   ) : (
-                    <>
-                      <Save className="h-4 w-4" /> Save Changes
-                    </>
+                    'Save'
                   )}
                 </Button>
               </div>
-            </DialogFooter>
+            </div>
           </form>
         )}
       </DialogContent>
