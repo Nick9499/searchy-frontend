@@ -135,7 +135,7 @@ export const OtpVerificationForm: React.FC = () => {
               onChange={(e) => handleDigitChange(idx, e.target.value)}
               onKeyDown={(e) => handleKeyDown(idx, e)}
               onPaste={handlePaste}
-              className="h-10 w-9 rounded border border-input bg-transparent text-center text-base font-semibold text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
+              className="h-10 w-9 rounded border border-input bg-transparent text-center text-base font-semibold text-foreground transition-colors hover:border-foreground/40 focus:outline-none focus:ring-1 focus:ring-ring"
             />
           ))}
         </div>
