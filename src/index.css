@@ -13,12 +13,12 @@
     --popover: 0 0% 100%;
     --popover-foreground: 222.2 84% 4.9%;
 
-    /* Cyan brand theme: 189 94% 43% */
-    --primary: 189 94% 43%;
-    --primary-foreground: 0 0% 100%;
+    /* Black for light mode */
+    --primary: 222.2 84% 4.9%;
+    --primary-foreground: 210 40% 98%;
 
-    --secondary: 186 65% 94%;
-    --secondary-foreground: 192 90% 25%;
+    --secondary: 210 40% 96.1%;
+    --secondary-foreground: 222.2 47.4% 11.2%;
 
     --muted: 210 40% 96.1%;
     --muted-foreground: 215.4 16.3% 46.9%;
@@ -31,7 +31,7 @@
 
     --border: 214.3 31.8% 91.4%;
     --input: 214.3 31.8% 91.4%;
-    --ring: 189 94% 43%;
+    --ring: 222.2 84% 4.9%;
 
     --radius: 0.5rem;
   }
@@ -46,7 +46,8 @@
     --popover: 222.2 84% 4.9%;
     --popover-foreground: 210 40% 98%;
 
-    --primary: 189 94% 43%;
+    /* White for dark mode */
+    --primary: 210 40% 98%;
     --primary-foreground: 222.2 47.4% 11.2%;
 
     --secondary: 217.2 32.6% 17.5%;
@@ -63,7 +64,7 @@
 
     --border: 217.2 32.6% 17.5%;
     --input: 217.2 32.6% 17.5%;
-    --ring: 189 94% 43%;
+    --ring: 212.7 26.8% 83.9%;
   }
 }
 
