@@ -10,23 +10,23 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Link, useNavigate } from '@tanstack/react-router';
 import {
   Moon,
   Sun,
 } from 'lucide-react';
 
 interface NavbarProps {
-  onOpenProfile: () => void;
   theme: 'light' | 'dark';
   toggleTheme: () => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
-  onOpenProfile,
   theme,
   toggleTheme,
 }) => {
   const { user, logout, isBackendConnected } = useAuth();
+  const navigate = useNavigate();
 
   const initials = user?.name
     ? user.name
@@ -41,7 +41,7 @@ export const Navbar: React.FC<NavbarProps> = ({
     <header className="w-full border-b bg-background">
       <div className="container flex h-12 items-center justify-between px-4 sm:px-6 max-w-4xl mx-auto">
         {/* Brand */}
-        <div className="flex items-center gap-2">
+        <Link to="/" className="flex items-center gap-2 hover:opacity-90 transition-opacity">
           <span className="text-sm font-semibold tracking-tight text-foreground">
             Searchy
           </span>
@@ -51,7 +51,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             }`}
             title={isBackendConnected ? 'Backend connected' : 'Backend offline'}
           />
-        </div>
+        </Link>
 
         {/* Right side controls */}
         <div className="flex items-center gap-1.5">
@@ -94,7 +94,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
-                  onClick={onOpenProfile}
+                  onClick={() => navigate({ to: '/settings' })}
                   className="cursor-pointer text-xs"
                 >
                   Settings
