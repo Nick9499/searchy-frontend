@@ -14,6 +14,9 @@ import { Link, useNavigate } from '@tanstack/react-router';
 import {
   Moon,
   Sun,
+  Settings,
+  LogOut,
+  User,
 } from 'lucide-react';
 
 interface NavbarProps {
@@ -87,24 +90,31 @@ export const Navbar: React.FC<NavbarProps> = ({
               </DropdownMenuTrigger>
               <DropdownMenuContent className="w-auto min-w-[14rem] max-w-xs" align="end" forceMount>
                 <DropdownMenuLabel className="font-normal py-2 px-2.5">
-                  <div className="flex flex-col space-y-1 overflow-hidden">
-                    <p className="text-xs font-medium leading-none text-foreground truncate">{user.name}</p>
-                    <p className="text-[11px] leading-none text-muted-foreground truncate" title={user.email}>{user.email}</p>
+                  <div className="flex items-center gap-2.5">
+                    <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
+                      <User className="h-3.5 w-3.5" />
+                    </div>
+                    <div className="flex flex-col space-y-0.5 overflow-hidden">
+                      <p className="text-xs font-medium leading-none text-foreground truncate">{user.name}</p>
+                      <p className="text-[11px] leading-none text-muted-foreground truncate" title={user.email}>{user.email}</p>
+                    </div>
                   </div>
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
                   onClick={() => navigate({ to: '/settings' })}
-                  className="cursor-pointer text-xs"
+                  className="cursor-pointer text-xs flex items-center gap-2"
                 >
-                  Settings
+                  <Settings className="h-3.5 w-3.5 text-muted-foreground" />
+                  <span>Settings</span>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
                   onClick={logout}
-                  className="cursor-pointer text-xs text-destructive focus:text-destructive"
+                  className="cursor-pointer text-xs text-destructive focus:text-destructive flex items-center gap-2"
                 >
-                  Sign Out
+                  <LogOut className="h-3.5 w-3.5 text-destructive" />
+                  <span>Sign Out</span>
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>

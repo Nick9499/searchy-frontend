@@ -1,6 +1,12 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Input } from '@/components/ui/input';
-import { Search, Command } from 'lucide-react';
+import { Search, Command, Layers, FileText, StickyNote } from 'lucide-react';
+
+const FILTER_TABS = [
+  { id: 'all', label: 'All', icon: Layers },
+  { id: 'documents', label: 'Documents', icon: FileText },
+  { id: 'notes', label: 'Notes', icon: StickyNote },
+] as const;
 
 export const SearchHero: React.FC = () => {
   const [query, setQuery] = useState('');
@@ -46,21 +52,26 @@ export const SearchHero: React.FC = () => {
         </div>
       </div>
 
-      {/* Filter Options */}
+      {/* Filter Tabs with Lucide Icons */}
       <div className="flex items-center gap-2">
-        {(['all', 'documents', 'notes'] as const).map((item) => (
-          <button
-            key={item}
-            onClick={() => setFilter(item)}
-            className={`text-xs px-2.5 py-1 rounded-md transition-colors capitalize ${
-              filter === item
-                ? 'bg-muted font-medium text-foreground'
-                : 'text-muted-foreground hover:text-foreground'
-            }`}
-          >
-            {item}
-          </button>
-        ))}
+        {FILTER_TABS.map((tab) => {
+          const Icon = tab.icon;
+          const isActive = filter === tab.id;
+          return (
+            <button
+              key={tab.id}
+              onClick={() => setFilter(tab.id)}
+              className={`inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-md transition-colors ${
+                isActive
+                  ? 'bg-muted font-medium text-foreground'
+                  : 'text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              <Icon className="h-3.5 w-3.5" />
+              <span>{tab.label}</span>
+            </button>
+          );
+        })}
       </div>
 
       {/* Empty State */}
