@@ -372,7 +372,7 @@ export const AuthCard: React.FC = () => {
                   isBackendConnected ? 'bg-emerald-500' : 'bg-muted-foreground'
                 }`}
               />
-              {isBackendConnected ? 'Backend connected' : 'Backend offline'}
+              {isBackendConnected ? 'Backend connected' : 'Backend offline (port 5000)'}
             </span>
           </div>
         </CardContent>

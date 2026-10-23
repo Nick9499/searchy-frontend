@@ -135,7 +135,7 @@ export const extractErrorMessage = (error: unknown): string => {
       return axiosErr.response.data.error;
     }
     if (axiosErr.message === 'Network Error') {
-      return 'Unable to reach backend server. Make sure the backend is running on port 3000.';
+      return 'Unable to reach backend server. Make sure the backend is running on port 5000.';
     }
     return axiosErr.message;
   }
