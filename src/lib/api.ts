@@ -31,6 +31,17 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    // If token is invalid/expired on authenticated routes, clear it
+    if (error?.response?.status === 401 && getStoredToken()) {
+      removeStoredToken();
+    }
+    return Promise.reject(error);
+  }
+);
+
 export interface ApiResponse<T = any> {
   data?: T;
   message?: string;
