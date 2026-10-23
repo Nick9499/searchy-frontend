@@ -85,11 +85,11 @@ export const Navbar: React.FC<NavbarProps> = ({
                   </Avatar>
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent className="w-48" align="end" forceMount>
-                <DropdownMenuLabel className="font-normal py-1.5">
-                  <div className="flex flex-col space-y-0.5">
-                    <p className="text-xs font-medium leading-none">{user.name}</p>
-                    <p className="text-[11px] leading-none text-muted-foreground">{user.email}</p>
+              <DropdownMenuContent className="w-auto min-w-[14rem] max-w-xs" align="end" forceMount>
+                <DropdownMenuLabel className="font-normal py-2 px-2.5">
+                  <div className="flex flex-col space-y-1 overflow-hidden">
+                    <p className="text-xs font-medium leading-none text-foreground truncate">{user.name}</p>
+                    <p className="text-[11px] leading-none text-muted-foreground truncate" title={user.email}>{user.email}</p>
                   </div>
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
