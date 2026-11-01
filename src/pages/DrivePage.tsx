@@ -20,6 +20,8 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { ConfirmDeleteDialog } from '@/components/common/ConfirmDeleteDialog';
 import { FilePreviewDialog } from '@/components/common/FilePreviewDialog';
+import { GoogleDriveImportDialog } from '@/components/common/GoogleDriveImportDialog';
+import { GoogleDriveIcon } from '@/components/common/GoogleDriveIcon';
 import {
   Folder,
   File,
@@ -83,6 +85,9 @@ export const DrivePage: React.FC = () => {
   // Preview state
   const [previewFile, setPreviewFile] = useState<FileItem | null>(null);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
+
+  // Cloud Integrations modal state
+  const [showGoogleDriveModal, setShowGoogleDriveModal] = useState(false);
 
   // Delete Confirm state
   const [deleteTarget, setDeleteTarget] = useState<DeleteTarget>(null);
@@ -473,6 +478,16 @@ export const DrivePage: React.FC = () => {
               <Button
                 variant="outline"
                 size="sm"
+                onClick={() => setShowGoogleDriveModal(true)}
+                className="text-xs h-8 gap-1.5"
+                title="Import files or folders from Google Drive"
+              >
+                <GoogleDriveIcon className="h-3.5 w-3.5" /> Google Drive
+              </Button>
+
+              <Button
+                variant="outline"
+                size="sm"
                 onClick={() => setShowNewFolderModal(true)}
                 className="text-xs h-8 gap-1.5"
               >
@@ -505,15 +520,29 @@ export const DrivePage: React.FC = () => {
             </div>
           ) : folders.length === 0 && files.length === 0 ? (
             /* Empty Directory state */
-            <div
-              onClick={() => fileInputRef.current?.click()}
-              className="rounded-lg border border-dashed py-16 text-center cursor-pointer hover:bg-muted/10 transition-colors"
-            >
+            <div className="rounded-lg border border-dashed py-14 px-4 text-center">
               <Upload className="h-8 w-8 text-muted-foreground/40 mx-auto mb-2" />
               <p className="text-sm font-medium text-foreground">This folder is empty</p>
-              <p className="text-xs text-muted-foreground mt-1">
-                Drop files here or click to upload
+              <p className="text-xs text-muted-foreground mt-1 mb-4">
+                Drop files here, upload from your device, or import from Google Drive
               </p>
+              <div className="flex items-center justify-center gap-2">
+                <Button
+                  size="sm"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="text-xs h-8 gap-1.5"
+                >
+                  <Upload className="h-3.5 w-3.5" /> Upload File
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setShowGoogleDriveModal(true)}
+                  className="text-xs h-8 gap-1.5"
+                >
+                  <GoogleDriveIcon className="h-3.5 w-3.5" /> Google Drive
+                </Button>
+              </div>
             </div>
           ) : (
             <div className="space-y-6">
@@ -762,6 +791,15 @@ export const DrivePage: React.FC = () => {
           </form>
         </DialogContent>
       </Dialog>
+
+      {/* Google Drive Import Dialog */}
+      <GoogleDriveImportDialog
+        open={showGoogleDriveModal}
+        onOpenChange={setShowGoogleDriveModal}
+        targetFolderId={currentFolderId}
+        targetFolderName={breadcrumbs[breadcrumbs.length - 1]?.name || 'Drive Root'}
+        onImportComplete={fetchCurrentContents}
+      />
     </div>
   );
 };

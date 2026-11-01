@@ -54,3 +54,22 @@ export interface TrashResponse {
   folders: FolderItem[];
   files: FileItem[];
 }
+
+export interface RemoteFileItem {
+  id: string;
+  name: string;
+  mimeType: string;
+  size?: number;
+  isFolder: boolean;
+  parentId?: string | null;
+}
+
+export interface CloudImportPayload {
+  remoteItemId: string;
+  targetFolderId?: string | null;
+}
+
+export interface CloudImportResponse {
+  message: string;
+  jobId: string;
+}

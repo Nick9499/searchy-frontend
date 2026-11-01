@@ -4,7 +4,11 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { ConfirmDeleteDialog } from '@/components/common/ConfirmDeleteDialog';
+import { GoogleDriveIcon } from '@/components/common/GoogleDriveIcon';
+import { GoogleDriveImportDialog } from '@/components/common/GoogleDriveImportDialog';
+import { integrationApi } from '@/lib/api';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { ChevronLeft, Loader2, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -18,6 +22,21 @@ export const SettingsPage: React.FC = () => {
   const [isUpdating, setIsUpdating] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+
+  // Cloud integrations state
+  const [isDriveConnected, setIsDriveConnected] = useState<boolean | null>(null);
+  const [showDriveModal, setShowDriveModal] = useState(false);
+
+  React.useEffect(() => {
+    integrationApi
+      .getRemoteFiles('google')
+      .then(() => setIsDriveConnected(true))
+      .catch((err) => {
+        if (err?.response?.status === 400 || err?.response?.status === 404) {
+          setIsDriveConnected(false);
+        }
+      });
+  }, []);
 
   React.useEffect(() => {
     if (user) {
@@ -95,11 +114,24 @@ export const SettingsPage: React.FC = () => {
 
       {/* Profile Form Card */}
       <Card className="shadow-none">
-        <CardHeader className="pb-3 pt-5 px-5">
-          <CardTitle className="text-sm font-semibold">Profile</CardTitle>
-          <CardDescription className="text-xs">
-            Member since {formattedDate}
-          </CardDescription>
+        <CardHeader className="pb-3 pt-5 px-5 flex flex-row items-center gap-3 space-y-0">
+          <Avatar className="h-10 w-10 text-sm shrink-0 ring-1 ring-border/60">
+            <AvatarFallback name={user.name || user.email} className="font-semibold text-sm">
+              {(user.name || user.email || 'User')
+                .split(/[\s._@-]+/)
+                .filter(Boolean)
+                .map((n) => n[0])
+                .join('')
+                .toUpperCase()
+                .slice(0, 2) || 'SY'}
+            </AvatarFallback>
+          </Avatar>
+          <div className="min-w-0 flex-1">
+            <CardTitle className="text-sm font-semibold truncate">{user.name}</CardTitle>
+            <CardDescription className="text-xs">
+              Member since {formattedDate}
+            </CardDescription>
+          </div>
         </CardHeader>
         <CardContent className="px-5 pb-5">
           <form onSubmit={handleUpdate} className="space-y-4">
@@ -149,6 +181,59 @@ export const SettingsPage: React.FC = () => {
         </CardContent>
       </Card>
 
+      {/* Cloud Integrations Card */}
+      <Card className="shadow-none">
+        <CardHeader className="pb-3 pt-5 px-5">
+          <CardTitle className="text-sm font-semibold">
+            Cloud Integrations
+          </CardTitle>
+          <CardDescription className="text-xs">
+            Connect third-party cloud storage accounts to import files into Searchy.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="px-5 pb-5">
+          <div className="flex items-center justify-between p-3 rounded-lg border bg-muted/20">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="p-2 rounded-md bg-background border shrink-0">
+                <GoogleDriveIcon className="h-5 w-5" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-xs font-medium text-foreground">Google Drive</p>
+                <div className="flex items-center gap-1.5 mt-0.5">
+                  <span
+                    className={`h-1.5 w-1.5 rounded-full ${
+                      isDriveConnected
+                        ? 'bg-emerald-500'
+                        : isDriveConnected === false
+                        ? 'bg-muted-foreground/60'
+                        : 'bg-amber-500 animate-pulse'
+                    }`}
+                  />
+                  <span className="text-[11px] text-muted-foreground">
+                    {isDriveConnected
+                      ? 'Connected'
+                      : isDriveConnected === false
+                      ? 'Not connected'
+                      : 'Checking status...'}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setShowDriveModal(true)}
+              className="text-xs h-8 gap-1.5"
+            >
+              <GoogleDriveIcon className="h-3.5 w-3.5" />
+              {isDriveConnected ? 'Browse & Import' : 'Connect'}
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
       {/* Danger Zone Card */}
       <Card className="shadow-none border-destructive/20">
         <CardHeader className="pb-3 pt-5 px-5">
@@ -190,6 +275,26 @@ export const SettingsPage: React.FC = () => {
         confirmText="Delete Account"
         isDeleting={isDeleting}
         onConfirm={handleDelete}
+      />
+
+      {/* Google Drive Import Dialog */}
+      <GoogleDriveImportDialog
+        open={showDriveModal}
+        onOpenChange={(open) => {
+          setShowDriveModal(open);
+          if (!open) {
+            // refresh drive status when dialog closes
+            integrationApi
+              .getRemoteFiles('google')
+              .then(() => setIsDriveConnected(true))
+              .catch((err) => {
+                if (err?.response?.status === 400 || err?.response?.status === 404) {
+                  setIsDriveConnected(false);
+                }
+              });
+          }
+        }}
+        targetFolderName="Drive"
       />
     </div>
   );

@@ -56,16 +56,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
 
     const currentToken = getStoredToken();
-    if (currentToken) {
-      try {
-        const userData = await authApi.getMe();
-        setUser(userData);
-        setToken(currentToken);
-      } catch {
-        removeStoredToken();
-        setToken(null);
-        setUser(null);
-      }
+    try {
+      const userData = await authApi.getMe();
+      setUser(userData);
+      setToken(currentToken || 'cookie-session');
+    } catch {
+      removeStoredToken();
+      setToken(null);
+      setUser(null);
     }
     setIsLoading(false);
   }, []);
@@ -100,15 +98,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         return false;
       }
 
-      // Case 2: Successful direct login
+      // Case 2: Successful direct login (with token or cookie)
       if (res.token) {
         setStoredToken(res.token);
         setToken(res.token);
-        const userData = await authApi.getMe();
-        setUser(userData);
-        toast.success(`Welcome back, ${userData.name}!`);
-        return true;
+      } else {
+        setToken('cookie-session');
       }
+      const userData = await authApi.getMe();
+      setUser(userData);
+      toast.success(`Welcome back, ${userData.name}!`);
+      return true;
 
       return false;
     } catch (err: any) {
@@ -163,9 +163,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (res.token) {
         setStoredToken(res.token);
         setToken(res.token);
-        const userData = await authApi.getMe();
-        setUser(userData);
+      } else {
+        setToken('cookie-session');
       }
+      const userData = await authApi.getMe();
+      setUser(userData);
 
       setPendingOtp(null);
       return true;
@@ -230,16 +232,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (res.token) {
         setStoredToken(res.token);
         setToken(res.token);
-        if (res.user) {
-          setUser(res.user);
-        } else {
-          const userData = await authApi.getMe();
-          setUser(userData);
-        }
-        toast.success(`Welcome, ${res.user?.name || 'User'}!`);
-        return true;
+      } else {
+        setToken('cookie-session');
       }
-      return false;
+      if (res.user) {
+        setUser(res.user);
+      } else {
+        const userData = await authApi.getMe();
+        setUser(userData);
+      }
+      toast.success(`Welcome, ${res.user?.name || 'User'}!`);
+      return true;
     } catch (err) {
       toast.error(extractErrorMessage(err));
       return false;
@@ -290,7 +293,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         user,
         token,
         isLoading,
-        isAuthenticated: !!user && !!token,
+        isAuthenticated: !!user,
         isBackendConnected,
         pendingOtp,
         setPendingOtp,

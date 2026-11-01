@@ -16,7 +16,6 @@ export const AuthCard: React.FC = () => {
     forgotPassword,
     googleSignIn,
     pendingOtp,
-    isBackendConnected,
   } = useAuth();
 
   const [activeTab, setActiveTab] = useState<'login' | 'signup'>('login');
@@ -363,18 +362,6 @@ export const AuthCard: React.FC = () => {
               </div>
             </>
           )}
-
-          {/* Minimalist connection note */}
-          <div className="pt-2 text-center">
-            <span className="text-[10px] text-muted-foreground inline-flex items-center gap-1.5">
-              <span
-                className={`h-1.5 w-1.5 rounded-full ${
-                  isBackendConnected ? 'bg-emerald-500' : 'bg-muted-foreground'
-                }`}
-              />
-              {isBackendConnected ? 'Backend connected' : 'Backend offline (port 5000)'}
-            </span>
-          </div>
         </CardContent>
       </Card>
     </div>

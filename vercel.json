@@ -1,0 +1,16 @@
+{
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "http://<YOUR_EC2_PUBLIC_IP>/api/:path*"
+    },
+    {
+      "source": "/health",
+      "destination": "http://<YOUR_EC2_PUBLIC_IP>/health"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ]
+}

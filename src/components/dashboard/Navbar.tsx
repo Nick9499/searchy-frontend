@@ -16,7 +16,6 @@ import {
   Sun,
   Settings,
   LogOut,
-  User,
   Trash2,
   HardDrive,
 } from 'lucide-react';
@@ -30,17 +29,17 @@ export const Navbar: React.FC<NavbarProps> = ({
   theme,
   toggleTheme,
 }) => {
-  const { user, logout, isBackendConnected } = useAuth();
+  const { user, logout } = useAuth();
   const navigate = useNavigate();
 
-  const initials = user?.name
-    ? user.name
-        .split(' ')
-        .map((n) => n[0])
-        .join('')
-        .toUpperCase()
-        .slice(0, 2)
-    : 'SY';
+  const displayName = user?.name || user?.email || 'User';
+  const initials = displayName
+    .split(/[\s._@-]+/)
+    .filter(Boolean)
+    .map((n) => n[0])
+    .join('')
+    .toUpperCase()
+    .slice(0, 2) || displayName.slice(0, 2).toUpperCase() || 'SY';
 
   return (
     <header className="w-full border-b bg-background sticky top-0 z-30">
@@ -51,12 +50,6 @@ export const Navbar: React.FC<NavbarProps> = ({
             <span className="text-sm font-semibold tracking-tight text-foreground">
               Searchy
             </span>
-            <span
-              className={`h-1.5 w-1.5 rounded-full ${
-                isBackendConnected ? 'bg-emerald-500' : 'bg-muted-foreground'
-              }`}
-              title={isBackendConnected ? 'Backend connected' : 'Backend offline'}
-            />
           </Link>
 
           <nav className="flex items-center gap-1 text-xs">
@@ -103,10 +96,10 @@ export const Navbar: React.FC<NavbarProps> = ({
               <DropdownMenuTrigger asChild>
                 <Button
                   variant="ghost"
-                  className="h-8 w-8 rounded-full p-0"
+                  className="h-8 w-8 rounded-full p-0 hover:opacity-90"
                 >
-                  <Avatar className="h-7 w-7 text-xs">
-                    <AvatarFallback className="bg-muted text-foreground text-[11px] font-medium">
+                  <Avatar className="h-8 w-8 text-xs ring-1 ring-border/60">
+                    <AvatarFallback name={displayName} className="text-xs font-semibold">
                       {initials}
                     </AvatarFallback>
                   </Avatar>
@@ -115,9 +108,11 @@ export const Navbar: React.FC<NavbarProps> = ({
               <DropdownMenuContent className="w-auto min-w-[14rem] max-w-xs" align="end" forceMount>
                 <DropdownMenuLabel className="font-normal py-2 px-2.5">
                   <div className="flex items-center gap-2.5">
-                    <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
-                      <User className="h-3.5 w-3.5" />
-                    </div>
+                    <Avatar className="h-9 w-9 text-xs shrink-0 ring-1 ring-border/60">
+                      <AvatarFallback name={displayName} className="text-xs font-semibold">
+                        {initials}
+                      </AvatarFallback>
+                    </Avatar>
                     <div className="flex flex-col space-y-0.5 overflow-hidden">
                       <p className="text-xs font-medium leading-none text-foreground truncate">{user.name}</p>
                       <p className="text-[11px] leading-none text-muted-foreground truncate" title={user.email}>{user.email}</p>

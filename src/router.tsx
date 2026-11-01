@@ -12,7 +12,8 @@ import { TrashPage } from '@/pages/TrashPage';
 import { SettingsPage } from '@/pages/SettingsPage';
 import { AuthCard } from '@/components/auth/AuthCard';
 import { Toaster } from 'sonner';
-import { Loader2 } from 'lucide-react';
+import { Loader2, Moon, Sun } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 
 const RootComponent: React.FC = () => {
   const { user, isAuthenticated, isLoading } = useAuth();
@@ -50,28 +51,23 @@ const RootComponent: React.FC = () => {
           <main className="flex-1 container px-4 sm:px-6 py-6 max-w-4xl mx-auto">
             <Outlet />
           </main>
-
-          <footer className="border-t py-4 text-center text-[11px] text-muted-foreground">
-            <div className="container px-4 max-w-4xl mx-auto flex items-center justify-between">
-              <span>Searchy Drive</span>
-              <button
-                onClick={toggleTheme}
-                className="hover:text-foreground transition-colors"
-              >
-                {theme === 'dark' ? 'Light' : 'Dark'}
-              </button>
-            </div>
-          </footer>
         </>
       ) : (
         <div className="min-h-screen flex flex-col justify-center items-center px-4 py-12 relative">
           <div className="absolute top-4 right-4">
-            <button
+            <Button
+              variant="ghost"
+              size="icon"
               onClick={toggleTheme}
-              className="text-xs text-muted-foreground hover:text-foreground transition-colors"
+              className="h-8 w-8 text-muted-foreground hover:text-foreground"
+              title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
             >
-              {theme === 'dark' ? 'Light' : 'Dark'}
-            </button>
+              {theme === 'dark' ? (
+                <Sun className="h-4 w-4" />
+              ) : (
+                <Moon className="h-4 w-4" />
+              )}
+            </Button>
           </div>
           <AuthCard />
         </div>

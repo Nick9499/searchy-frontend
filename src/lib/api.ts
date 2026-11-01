@@ -1,4 +1,3 @@
-import axios, { AxiosError } from 'axios';
 import type {
   OtpPurpose,
   User,
@@ -6,48 +5,24 @@ import type {
   FileItem,
   FolderContentsResponse,
   TrashResponse,
+  RemoteFileItem,
+  CloudImportResponse,
 } from '@/types';
+import { http, apiFetch, ApiError, extractErrorMessage } from './fetcher';
+import { getStoredToken, setStoredToken, removeStoredToken } from './token';
 
-const TOKEN_KEY = 'searchy_auth_token';
-
-export const getStoredToken = (): string | null => {
-  return localStorage.getItem(TOKEN_KEY);
+export {
+  http,
+  apiFetch,
+  ApiError,
+  extractErrorMessage,
+  getStoredToken,
+  setStoredToken,
+  removeStoredToken,
 };
 
-export const setStoredToken = (token: string): void => {
-  localStorage.setItem(TOKEN_KEY, token);
-};
-
-export const removeStoredToken = (): void => {
-  localStorage.removeItem(TOKEN_KEY);
-};
-
-// Use relative URL so Vite proxy forwards to localhost:3000 seamlessly
-export const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || '',
-  headers: {
-    'Content-Type': 'application/json',
-  },
-});
-
-api.interceptors.request.use((config) => {
-  const token = getStoredToken();
-  if (token && config.headers) {
-    config.headers.Authorization = `Bearer ${token}`;
-  }
-  return config;
-});
-
-api.interceptors.response.use(
-  (response) => response,
-  (error) => {
-    // If token is invalid/expired on authenticated routes, clear it
-    if (error?.response?.status === 401 && getStoredToken()) {
-      removeStoredToken();
-    }
-    return Promise.reject(error);
-  }
-);
+// Re-export `api` as alias to `http` for full backward compatibility across the app
+export const api = http;
 
 export interface ApiResponse<T = any> {
   data?: T;
@@ -178,15 +153,7 @@ export const fileApi = {
     }
 
     const res = await api.post<{ file: FileItem }>('/api/files/upload', formData, {
-      headers: {
-        'Content-Type': 'multipart/form-data',
-      },
-      onUploadProgress: (progressEvent) => {
-        if (progressEvent.total && onProgress) {
-          const percent = Math.round((progressEvent.loaded * 100) / progressEvent.total);
-          onProgress(percent);
-        }
-      },
+      onProgress,
     });
     return res.data.file;
   },
@@ -243,22 +210,33 @@ export const trashApi = {
   },
 };
 
-export const extractErrorMessage = (error: unknown): string => {
-  if (axios.isAxiosError(error)) {
-    const axiosErr = error as AxiosError<{ message?: string; error?: string }>;
-    if (axiosErr.response?.data?.message) {
-      return axiosErr.response.data.message;
-    }
-    if (axiosErr.response?.data?.error) {
-      return axiosErr.response.data.error;
-    }
-    if (axiosErr.message === 'Network Error') {
-      return 'Unable to reach backend server. Make sure the backend is running on port 5000.';
-    }
-    return axiosErr.message;
-  }
-  if (error instanceof Error) {
-    return error.message;
-  }
-  return 'An unexpected error occurred';
+export const integrationApi = {
+  // GET /api/integrations/:provider/auth-url
+  getAuthUrl: async (provider = 'google') => {
+    const res = await api.get<{ authUrl: string }>(
+      `/api/integrations/${provider}/auth-url`
+    );
+    return res.data;
+  },
+
+  // GET /api/integrations/:provider/files?folderId=...
+  getRemoteFiles: async (provider = 'google', folderId?: string) => {
+    const res = await api.get<{ items: RemoteFileItem[] }>(
+      `/api/integrations/${provider}/files`,
+      { params: folderId ? { folderId } : undefined }
+    );
+    return res.data;
+  },
+
+  // POST /api/integrations/:provider/import
+  startImport: async (
+    data: { remoteItemId: string; targetFolderId?: string | null },
+    provider = 'google'
+  ) => {
+    const res = await api.post<CloudImportResponse>(
+      `/api/integrations/${provider}/import`,
+      data
+    );
+    return res.data;
+  },
 };
