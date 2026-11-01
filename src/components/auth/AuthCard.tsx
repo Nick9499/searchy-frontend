@@ -57,12 +57,13 @@ export const AuthCard: React.FC = () => {
 
         if (googleBtnRef.current) {
           googleBtnRef.current.innerHTML = '';
+          const computedWidth = Math.min(334, Math.max(240, googleBtnRef.current.offsetWidth || 320));
           window.google.accounts.id.renderButton(googleBtnRef.current, {
             theme: 'outline',
             size: 'medium',
             text: 'continue_with',
             shape: 'rectangular',
-            width: 334,
+            width: computedWidth,
           });
         }
       }

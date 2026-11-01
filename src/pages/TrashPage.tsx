@@ -4,7 +4,9 @@ import type { FolderItem, FileItem } from '@/types';
 import { formatBytes, formatDate } from '@/lib/formatters';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
 import { ConfirmDeleteDialog } from '@/components/common/ConfirmDeleteDialog';
+import { ConfirmRestoreDialog } from '@/components/common/ConfirmRestoreDialog';
 import { Link } from '@tanstack/react-router';
 import {
   Trash2,
@@ -12,7 +14,6 @@ import {
   Folder,
   FileText,
   ChevronLeft,
-  Loader2,
 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -22,7 +23,8 @@ export const TrashPage: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [isEmptying, setIsEmptying] = useState(false);
   const [showEmptyConfirm, setShowEmptyConfirm] = useState(false);
-  const [restoringId, setRestoringId] = useState<string | null>(null);
+  const [restoreTarget, setRestoreTarget] = useState<{ id: string; name: string; type: 'file' | 'folder' } | null>(null);
+  const [isRestoring, setIsRestoring] = useState(false);
 
   const fetchTrash = useCallback(async () => {
     setIsLoading(true);
@@ -41,20 +43,22 @@ export const TrashPage: React.FC = () => {
     fetchTrash();
   }, [fetchTrash]);
 
-  const handleRestore = async (id: string, type: 'file' | 'folder') => {
-    setRestoringId(id);
+  const handleConfirmRestore = async () => {
+    if (!restoreTarget) return;
+    setIsRestoring(true);
     try {
-      const res = await trashApi.restoreItem({ id, type });
+      const res = await trashApi.restoreItem({ id: restoreTarget.id, type: restoreTarget.type });
       toast.success(res.message || 'Item restored');
-      if (type === 'folder') {
-        setFolders((prev) => prev.filter((f) => f.id !== id));
+      if (restoreTarget.type === 'folder') {
+        setFolders((prev) => prev.filter((f) => f.id !== restoreTarget.id));
       } else {
-        setFiles((prev) => prev.filter((f) => f.id !== id));
+        setFiles((prev) => prev.filter((f) => f.id !== restoreTarget.id));
       }
+      setRestoreTarget(null);
     } catch (err) {
       toast.error(extractErrorMessage(err));
     } finally {
-      setRestoringId(null);
+      setIsRestoring(false);
     }
   };
 
@@ -111,8 +115,37 @@ export const TrashPage: React.FC = () => {
       </div>
 
       {isLoading ? (
-        <div className="flex items-center justify-center py-16 text-muted-foreground">
-          <Loader2 className="h-5 w-5 animate-spin" />
+        <div className="space-y-4">
+          <div className="space-y-2">
+            <Skeleton className="h-3 w-20" />
+            <div className="divide-y border rounded-lg bg-card overflow-hidden">
+              {Array.from({ length: 2 }).map((_, idx) => (
+                <div key={idx} className="flex items-center justify-between p-3 text-xs">
+                  <div className="flex items-center gap-2.5 flex-1">
+                    <Skeleton className="h-4 w-4 rounded shrink-0" />
+                    <Skeleton className="h-3.5 w-40 rounded" />
+                    <Skeleton className="h-3 w-24 rounded shrink-0" />
+                  </div>
+                  <Skeleton className="h-7 w-16 rounded shrink-0" />
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="space-y-2">
+            <Skeleton className="h-3 w-16" />
+            <div className="divide-y border rounded-lg bg-card overflow-hidden">
+              {Array.from({ length: 3 }).map((_, idx) => (
+                <div key={idx} className="flex items-center justify-between p-3 text-xs">
+                  <div className="flex items-center gap-2.5 flex-1">
+                    <Skeleton className="h-4 w-4 rounded shrink-0" />
+                    <Skeleton className="h-3.5 w-48 rounded" />
+                    <Skeleton className="h-3 w-20 rounded shrink-0" />
+                  </div>
+                  <Skeleton className="h-7 w-16 rounded shrink-0" />
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
       ) : totalItems === 0 ? (
         <Card className="shadow-none border-dashed">
@@ -138,13 +171,13 @@ export const TrashPage: React.FC = () => {
                     key={folder.id}
                     className="flex items-center justify-between p-3 text-xs hover:bg-muted/30 transition-colors"
                   >
-                    <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="flex items-center gap-2 min-w-0 flex-1 pr-2">
                       <Folder className="h-4 w-4 text-muted-foreground shrink-0" />
-                      <span className="font-medium text-foreground truncate max-w-[200px] sm:max-w-md">
+                      <span className="font-medium text-foreground truncate min-w-0 flex-1">
                         {folder.name}
                       </span>
                       {folder.deletedAt && (
-                        <span className="text-[11px] text-muted-foreground shrink-0">
+                        <span className="text-[11px] text-muted-foreground hidden sm:inline shrink-0">
                           Deleted {formatDate(folder.deletedAt)}
                         </span>
                       )}
@@ -152,15 +185,10 @@ export const TrashPage: React.FC = () => {
                     <Button
                       variant="ghost"
                       size="sm"
-                      onClick={() => handleRestore(folder.id, 'folder')}
-                      disabled={restoringId === folder.id}
+                      onClick={() => setRestoreTarget({ id: folder.id, name: folder.name, type: 'folder' })}
                       className="h-7 text-xs gap-1.5"
                     >
-                      {restoringId === folder.id ? (
-                        <Loader2 className="h-3 w-3 animate-spin" />
-                      ) : (
-                        <RotateCcw className="h-3 w-3" />
-                      )}
+                      <RotateCcw className="h-3 w-3" />
                       Restore
                     </Button>
                   </div>
@@ -181,9 +209,9 @@ export const TrashPage: React.FC = () => {
                     key={file.id}
                     className="flex items-center justify-between p-3 text-xs hover:bg-muted/30 transition-colors"
                   >
-                    <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="flex items-center gap-2 min-w-0 flex-1 pr-2">
                       <FileText className="h-4 w-4 text-muted-foreground shrink-0" />
-                      <span className="font-medium text-foreground truncate max-w-[200px] sm:max-w-xs">
+                      <span className="font-medium text-foreground truncate min-w-0 flex-1">
                         {file.name}
                       </span>
                       <span className="text-[11px] text-muted-foreground shrink-0">
@@ -198,15 +226,10 @@ export const TrashPage: React.FC = () => {
                     <Button
                       variant="ghost"
                       size="sm"
-                      onClick={() => handleRestore(file.id, 'file')}
-                      disabled={restoringId === file.id}
+                      onClick={() => setRestoreTarget({ id: file.id, name: file.name, type: 'file' })}
                       className="h-7 text-xs gap-1.5"
                     >
-                      {restoringId === file.id ? (
-                        <Loader2 className="h-3 w-3 animate-spin" />
-                      ) : (
-                        <RotateCcw className="h-3 w-3" />
-                      )}
+                      <RotateCcw className="h-3 w-3" />
                       Restore
                     </Button>
                   </div>
@@ -216,6 +239,16 @@ export const TrashPage: React.FC = () => {
           )}
         </div>
       )}
+
+      {/* Confirm Restore Dialog */}
+      <ConfirmRestoreDialog
+        open={!!restoreTarget}
+        onOpenChange={(open) => !open && setRestoreTarget(null)}
+        itemName={restoreTarget?.name}
+        itemType={restoreTarget?.type}
+        isRestoring={isRestoring}
+        onConfirm={handleConfirmRestore}
+      />
 
       {/* Reusable Confirm Delete Dialog for Emptying Trash */}
       <ConfirmDeleteDialog

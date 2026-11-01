@@ -8,6 +8,7 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Skeleton } from '@/components/ui/skeleton';
 import { integrationApi, extractErrorMessage } from '@/lib/api';
 import type { RemoteFileItem } from '@/types';
 import { formatBytes } from '@/lib/formatters';
@@ -363,9 +364,9 @@ export const GoogleDriveImportDialog: React.FC<GoogleDriveImportDialogProps> = (
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[85vh] flex flex-col p-0 overflow-hidden sm:rounded-lg">
+      <DialogContent className="sm:max-w-xl max-h-[85vh] sm:max-h-[72vh] flex flex-col p-0 sm:p-0 overflow-hidden sm:rounded-xl">
         {/* Header */}
-        <DialogHeader className="px-6 pt-5 pb-4 border-b">
+        <DialogHeader className="px-5 pt-4 pb-3 border-b">
           <div className="flex items-center gap-2.5">
             <GoogleDriveIcon className="h-5 w-5" />
             <DialogTitle className="text-base font-semibold">
@@ -382,11 +383,29 @@ export const GoogleDriveImportDialog: React.FC<GoogleDriveImportDialogProps> = (
         </DialogHeader>
 
         {/* Dialog Body */}
-        <div className="flex-1 overflow-y-auto px-6 py-4">
+        <div className="flex-1 overflow-y-auto px-5 py-3">
           {isCheckingConnection ? (
-            <div className="py-20 flex flex-col items-center justify-center gap-3 text-muted-foreground">
-              <Loader2 className="h-6 w-6 animate-spin" />
-              <p className="text-xs">Connecting to Google Drive...</p>
+            <div className="space-y-3 py-2">
+              <div className="flex items-center justify-between border-b pb-2">
+                <Skeleton className="h-4 w-28 rounded" />
+                <Skeleton className="h-6 w-6 rounded" />
+              </div>
+              <Skeleton className="h-8 w-full rounded-lg" />
+              <div className="divide-y border rounded-lg overflow-hidden bg-card text-xs">
+                {Array.from({ length: 4 }).map((_, idx) => (
+                  <div key={idx} className="flex items-center justify-between px-3 py-2.5">
+                    <div className="flex items-center gap-2.5 flex-1 pr-2">
+                      <Skeleton className="h-3.5 w-3.5 rounded shrink-0" />
+                      <Skeleton className="h-4 w-4 rounded shrink-0" />
+                      <div className="space-y-1.5 flex-1">
+                        <Skeleton className="h-3.5 w-36 rounded" />
+                        <Skeleton className="h-2.5 w-14 rounded" />
+                      </div>
+                    </div>
+                    <Skeleton className="h-7 w-16 rounded shrink-0" />
+                  </div>
+                ))}
+              </div>
             </div>
           ) : !isConnected ? (
             /* Not Connected State */
@@ -506,7 +525,7 @@ export const GoogleDriveImportDialog: React.FC<GoogleDriveImportDialogProps> = (
                     placeholder="Filter Google Drive items..."
                     value={filterQuery}
                     onChange={(e) => setFilterQuery(e.target.value)}
-                    className="h-8 pl-8 text-xs rounded-lg"
+                    className="pl-8"
                   />
                 </div>
 
@@ -526,12 +545,26 @@ export const GoogleDriveImportDialog: React.FC<GoogleDriveImportDialogProps> = (
 
               {/* Items List */}
               {isLoadingItems ? (
-                <div className="py-16 flex flex-col items-center justify-center gap-2 text-muted-foreground">
-                  <Loader2 className="h-5 w-5 animate-spin" />
-                  <p className="text-xs">Loading items...</p>
+                <div className="divide-y border rounded-lg overflow-hidden bg-card text-xs">
+                  {Array.from({ length: 5 }).map((_, idx) => (
+                    <div
+                      key={idx}
+                      className="flex items-center justify-between px-3 py-2.5"
+                    >
+                      <div className="flex items-center gap-2.5 flex-1 pr-2">
+                        <Skeleton className="h-3.5 w-3.5 rounded shrink-0" />
+                        <Skeleton className="h-4 w-4 rounded shrink-0" />
+                        <div className="space-y-1.5 flex-1">
+                          <Skeleton className="h-3.5 w-40 rounded" />
+                          <Skeleton className="h-2.5 w-16 rounded" />
+                        </div>
+                      </div>
+                      <Skeleton className="h-7 w-16 rounded shrink-0" />
+                    </div>
+                  ))}
                 </div>
               ) : visibleItems.length === 0 ? (
-                <div className="py-14 text-center border border-dashed rounded-lg space-y-1">
+                <div className="py-12 text-center border border-dashed rounded-lg space-y-1">
                   <p className="text-xs font-medium text-foreground">
                     {filterQuery ? 'No matching items found' : 'This folder is empty'}
                   </p>
@@ -542,7 +575,7 @@ export const GoogleDriveImportDialog: React.FC<GoogleDriveImportDialogProps> = (
                   </p>
                 </div>
               ) : (
-                <div className="divide-y border rounded-lg overflow-hidden bg-card text-xs">
+                <div className="divide-y border rounded-lg overflow-y-auto max-h-[38vh] bg-card text-xs">
                   {visibleItems.map((item) => {
                     const isSelected = selectedIds.has(item.id);
                     const isImporting = importingIds.has(item.id);
@@ -638,19 +671,19 @@ export const GoogleDriveImportDialog: React.FC<GoogleDriveImportDialogProps> = (
         </div>
 
         {/* Footer */}
-        <div className="px-6 py-3 border-t bg-muted/10 flex items-center justify-between text-xs">
-          <div className="flex items-center gap-2">
+        <div className="px-5 py-3 border-t bg-muted/10 flex items-center justify-between gap-2 text-xs shrink-0">
+          <div className="flex items-center gap-2 min-w-0">
             <span
-              className={`h-2 w-2 rounded-full ${
+              className={`h-2 w-2 shrink-0 rounded-full ${
                 isConnected ? 'bg-emerald-500' : 'bg-muted-foreground/50'
               }`}
             />
-            <span className="text-[11px] text-muted-foreground">
+            <span className="text-[11px] text-muted-foreground truncate">
               {isConnected ? 'Google Drive Connected' : 'Not Connected'}
             </span>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             <Button
               variant="outline"
               size="sm"
@@ -669,12 +702,12 @@ export const GoogleDriveImportDialog: React.FC<GoogleDriveImportDialogProps> = (
               >
                 {isBatchImporting ? (
                   <>
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" /> Importing...
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" /> <span className="hidden xs:inline">Importing...</span>
                   </>
                 ) : (
                   <>
                     <Download className="h-3.5 w-3.5" />
-                    Import Selected ({selectedIds.size})
+                    <span>Import ({selectedIds.size})</span>
                   </>
                 )}
               </Button>

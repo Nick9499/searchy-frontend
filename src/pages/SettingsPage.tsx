@@ -10,7 +10,7 @@ import { GoogleDriveIcon } from '@/components/common/GoogleDriveIcon';
 import { GoogleDriveImportDialog } from '@/components/common/GoogleDriveImportDialog';
 import { integrationApi } from '@/lib/api';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { ChevronLeft, Loader2, Trash2 } from 'lucide-react';
+import { ChevronLeft, Loader2, Trash2, CornerDownLeft } from 'lucide-react';
 import { toast } from 'sonner';
 
 export const SettingsPage: React.FC = () => {
@@ -166,14 +166,17 @@ export const SettingsPage: React.FC = () => {
                 type="submit"
                 size="sm"
                 disabled={isUpdating}
-                className="text-xs"
+                className="text-xs gap-1.5"
               >
                 {isUpdating ? (
                   <span className="flex items-center gap-1.5">
                     <Loader2 className="h-3.5 w-3.5 animate-spin" /> Saving...
                   </span>
                 ) : (
-                  'Save Changes'
+                  <>
+                    <span>Save Changes</span>
+                    <CornerDownLeft className="h-3 w-3 opacity-70" />
+                  </>
                 )}
               </Button>
             </div>
@@ -192,7 +195,7 @@ export const SettingsPage: React.FC = () => {
           </CardDescription>
         </CardHeader>
         <CardContent className="px-5 pb-5">
-          <div className="flex items-center justify-between p-3 rounded-lg border bg-muted/20">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-lg border bg-muted/20">
             <div className="flex items-center gap-3 min-w-0">
               <div className="p-2 rounded-md bg-background border shrink-0">
                 <GoogleDriveIcon className="h-5 w-5" />
@@ -225,7 +228,7 @@ export const SettingsPage: React.FC = () => {
               variant="outline"
               size="sm"
               onClick={() => setShowDriveModal(true)}
-              className="text-xs h-8 gap-1.5"
+              className="text-xs h-8 gap-1.5 w-full sm:w-auto shrink-0"
             >
               <GoogleDriveIcon className="h-3.5 w-3.5" />
               {isDriveConnected ? 'Browse & Import' : 'Connect'}
@@ -245,7 +248,7 @@ export const SettingsPage: React.FC = () => {
           </CardDescription>
         </CardHeader>
         <CardContent className="px-5 pb-5">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <p className="text-xs font-medium text-foreground">Delete Account</p>
               <p className="text-[11px] text-muted-foreground">
@@ -257,7 +260,7 @@ export const SettingsPage: React.FC = () => {
               variant="outline"
               size="sm"
               onClick={() => setShowDeleteConfirm(true)}
-              className="text-xs text-destructive hover:bg-destructive/10 hover:text-destructive border-destructive/30"
+              className="text-xs text-destructive hover:bg-destructive/10 hover:text-destructive border-destructive/30 w-full sm:w-auto shrink-0"
             >
               <Trash2 className="h-3.5 w-3.5 mr-1" /> Delete
             </Button>

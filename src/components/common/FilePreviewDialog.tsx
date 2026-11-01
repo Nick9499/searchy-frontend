@@ -101,8 +101,8 @@ export const FilePreviewDialog: React.FC<FilePreviewDialogProps> = ({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl sm:max-w-3xl w-[95vw] p-5">
-        <DialogHeader className="pb-3 border-b">
+      <DialogContent className="sm:max-w-3xl w-full p-4 sm:p-5 max-h-[88vh] sm:max-h-[85vh] flex flex-col overflow-hidden">
+        <DialogHeader className="pb-3 border-b shrink-0">
           <div className="flex items-center justify-between pr-6 gap-2">
             <div className="min-w-0 flex-1">
               <DialogTitle className="text-sm font-semibold truncate" title={file.name}>
@@ -121,7 +121,7 @@ export const FilePreviewDialog: React.FC<FilePreviewDialogProps> = ({
                 disabled={!downloadUrl}
                 className="h-8 text-xs gap-1.5"
               >
-                <Download className="h-3.5 w-3.5" /> Download
+                <Download className="h-3.5 w-3.5" /> <span className="hidden xs:inline">Download</span>
               </Button>
               {onDeleteRequest && (
                 <Button
@@ -142,7 +142,7 @@ export const FilePreviewDialog: React.FC<FilePreviewDialogProps> = ({
         </DialogHeader>
 
         {/* Preview Area */}
-        <div className="py-2 flex items-center justify-center min-h-[300px] max-h-[72vh] overflow-auto">
+        <div className="py-2 flex items-center justify-center min-h-[220px] max-h-[58vh] sm:max-h-[70vh] overflow-auto">
           {isLoadingUrl ? (
             <div className="flex flex-col items-center gap-2 text-muted-foreground py-16">
               <Loader2 className="h-6 w-6 animate-spin" />

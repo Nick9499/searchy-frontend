@@ -28,26 +28,26 @@ export const SearchHero: React.FC = () => {
     <div className="w-full max-w-2xl mx-auto space-y-6 pt-6">
       {/* Search Input Bar */}
       <div className="relative">
-        <Search className="absolute left-3.5 top-3.5 h-4 w-4 text-muted-foreground pointer-events-none" />
+        <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground pointer-events-none" />
         <Input
           ref={searchInputRef}
           type="text"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search documents, files, notes... (⌘K)"
-          className="h-11 pl-10 pr-20 text-sm shadow-none rounded-lg"
+          className="pl-8 pr-16 shadow-none"
         />
-        <div className="absolute right-3 top-3 flex items-center gap-1.5">
+        <div className="absolute right-2 top-1.5 flex items-center gap-1.5">
           {query && (
             <button
               onClick={() => setQuery('')}
-              className="text-xs text-muted-foreground hover:text-foreground mr-1"
+              className="text-[11px] text-muted-foreground hover:text-foreground mr-1"
             >
               Clear
             </button>
           )}
-          <kbd className="hidden sm:inline-flex items-center gap-0.5 rounded border px-1.5 py-0.5 text-[10px] font-mono text-muted-foreground bg-muted/30">
-            <Command className="h-2.5 w-2.5" /> K
+          <kbd className="hidden sm:inline-flex items-center gap-0.5 rounded border px-1 py-0.5 text-[9px] font-mono text-muted-foreground bg-muted/30">
+            <Command className="h-2 w-2" /> K
           </kbd>
         </div>
       </div>

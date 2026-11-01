@@ -5,6 +5,7 @@ import { formatBytes, formatDate } from '@/lib/formatters';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Skeleton } from '@/components/ui/skeleton';
 import {
   Dialog,
   DialogContent,
@@ -42,6 +43,7 @@ import {
   Command,
   Loader2,
   Eye,
+  CornerDownLeft,
 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -349,26 +351,26 @@ export const DrivePage: React.FC = () => {
 
       {/* Search Input Bar */}
       <div className="relative">
-        <Search className="absolute left-3.5 top-3.5 h-4 w-4 text-muted-foreground pointer-events-none" />
+        <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground pointer-events-none" />
         <Input
           ref={searchInputRef}
           type="text"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           placeholder="Search files across your drive... (⌘K)"
-          className="h-11 pl-10 pr-20 text-sm shadow-none rounded-lg"
+          className="pl-8 pr-16 shadow-none"
         />
-        <div className="absolute right-3 top-3 flex items-center gap-1.5">
+        <div className="absolute right-2 top-1.5 flex items-center gap-1.5">
           {searchQuery && (
             <button
               onClick={() => setSearchQuery('')}
-              className="text-xs text-muted-foreground hover:text-foreground mr-1"
+              className="text-[11px] text-muted-foreground hover:text-foreground mr-1"
             >
               Clear
             </button>
           )}
-          <kbd className="hidden sm:inline-flex items-center gap-0.5 rounded border px-1.5 py-0.5 text-[10px] font-mono text-muted-foreground bg-muted/30">
-            <Command className="h-2.5 w-2.5" /> K
+          <kbd className="hidden sm:inline-flex items-center gap-0.5 rounded border px-1 py-0.5 text-[9px] font-mono text-muted-foreground bg-muted/30">
+            <Command className="h-2 w-2" /> K
           </kbd>
         </div>
       </div>
@@ -384,8 +386,21 @@ export const DrivePage: React.FC = () => {
           </div>
 
           {isSearching ? (
-            <div className="flex items-center justify-center py-12 text-muted-foreground">
-              <Loader2 className="h-5 w-5 animate-spin" />
+            <div className="divide-y border rounded-lg bg-card overflow-hidden">
+              {Array.from({ length: 4 }).map((_, idx) => (
+                <div key={idx} className="flex items-center justify-between p-3 text-xs">
+                  <div className="flex items-center gap-2.5 flex-1">
+                    <Skeleton className="h-4 w-4 rounded shrink-0" />
+                    <Skeleton className="h-3.5 w-44 rounded" />
+                    <Skeleton className="h-3 w-12 rounded shrink-0" />
+                  </div>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <Skeleton className="h-7 w-7 rounded" />
+                    <Skeleton className="h-7 w-7 rounded" />
+                    <Skeleton className="h-7 w-7 rounded" />
+                  </div>
+                </div>
+              ))}
             </div>
           ) : searchResults.length === 0 ? (
             <div className="rounded-lg border border-dashed py-12 text-center">
@@ -400,10 +415,10 @@ export const DrivePage: React.FC = () => {
                 >
                   <button
                     onClick={() => handleOpenFilePreview(file)}
-                    className="flex items-center gap-2.5 min-w-0 text-left flex-1 hover:opacity-80"
+                    className="flex items-center gap-2 min-w-0 text-left flex-1 hover:opacity-80 pr-2"
                   >
                     {getFileIcon(file.mimeType, file.name)}
-                    <span className="font-medium text-foreground truncate max-w-[200px] sm:max-w-md">
+                    <span className="font-medium text-foreground truncate min-w-0 flex-1">
                       {file.name}
                     </span>
                     <span className="text-[11px] text-muted-foreground shrink-0">
@@ -474,40 +489,43 @@ export const DrivePage: React.FC = () => {
             </div>
 
             {/* Actions */}
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap sm:flex-nowrap">
               <Button
                 variant="outline"
                 size="sm"
                 onClick={() => setShowGoogleDriveModal(true)}
-                className="text-xs h-8 gap-1.5"
+                className="text-xs h-8 gap-1.5 flex-1 sm:flex-initial"
                 title="Import files or folders from Google Drive"
               >
-                <GoogleDriveIcon className="h-3.5 w-3.5" /> Google Drive
+                <GoogleDriveIcon className="h-3.5 w-3.5 shrink-0" />
+                <span>Google Drive</span>
               </Button>
 
               <Button
                 variant="outline"
                 size="sm"
                 onClick={() => setShowNewFolderModal(true)}
-                className="text-xs h-8 gap-1.5"
+                className="text-xs h-8 gap-1.5 flex-1 sm:flex-initial"
               >
-                <FolderPlus className="h-3.5 w-3.5" /> New Folder
+                <FolderPlus className="h-3.5 w-3.5 shrink-0" />
+                <span>New Folder</span>
               </Button>
 
               <Button
                 size="sm"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={isUploading}
-                className="text-xs h-8 gap-1.5"
+                className="text-xs h-8 gap-1.5 flex-1 sm:flex-initial"
               >
                 {isUploading ? (
                   <>
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    {uploadPercent !== null ? `${uploadPercent}%` : 'Uploading...'}
+                    <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" />
+                    <span>{uploadPercent !== null ? `${uploadPercent}%` : 'Uploading...'}</span>
                   </>
                 ) : (
                   <>
-                    <Upload className="h-3.5 w-3.5" /> Upload File
+                    <Upload className="h-3.5 w-3.5 shrink-0" />
+                    <span>Upload File</span>
                   </>
                 )}
               </Button>
@@ -515,8 +533,43 @@ export const DrivePage: React.FC = () => {
           </div>
 
           {isLoading ? (
-            <div className="flex items-center justify-center py-16 text-muted-foreground">
-              <Loader2 className="h-5 w-5 animate-spin" />
+            <div className="space-y-6">
+              {/* Folders skeleton */}
+              <div className="space-y-2">
+                <Skeleton className="h-3 w-20" />
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
+                  {Array.from({ length: 3 }).map((_, idx) => (
+                    <div key={idx} className="flex items-center justify-between p-3 rounded-lg border bg-card">
+                      <div className="flex items-center gap-2.5 flex-1">
+                        <Skeleton className="h-4 w-4 rounded shrink-0" />
+                        <Skeleton className="h-3.5 w-28 rounded" />
+                      </div>
+                      <Skeleton className="h-6 w-6 rounded shrink-0" />
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Files skeleton */}
+              <div className="space-y-2">
+                <Skeleton className="h-3 w-16" />
+                <div className="divide-y border rounded-lg bg-card overflow-hidden">
+                  {Array.from({ length: 4 }).map((_, idx) => (
+                    <div key={idx} className="flex items-center justify-between p-3 text-xs">
+                      <div className="flex items-center gap-2.5 flex-1">
+                        <Skeleton className="h-4 w-4 rounded shrink-0" />
+                        <Skeleton className="h-3.5 w-44 rounded" />
+                        <Skeleton className="h-3 w-14 rounded shrink-0" />
+                      </div>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <Skeleton className="h-7 w-7 rounded" />
+                        <Skeleton className="h-7 w-7 rounded" />
+                        <Skeleton className="h-7 w-7 rounded" />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
             </div>
           ) : folders.length === 0 && files.length === 0 ? (
             /* Empty Directory state */
@@ -616,10 +669,10 @@ export const DrivePage: React.FC = () => {
                       >
                         <button
                           onClick={() => handleOpenFilePreview(file)}
-                          className="flex items-center gap-2.5 min-w-0 text-left flex-1 hover:opacity-80"
+                          className="flex items-center gap-2 min-w-0 text-left flex-1 hover:opacity-80 pr-2"
                         >
                           {getFileIcon(file.mimeType, file.name)}
-                          <span className="font-medium text-foreground truncate max-w-[200px] sm:max-w-md">
+                          <span className="font-medium text-foreground truncate min-w-0 flex-1">
                             {file.name}
                           </span>
                           <span className="text-[11px] text-muted-foreground shrink-0">
@@ -718,13 +771,13 @@ export const DrivePage: React.FC = () => {
                 required
               />
             </div>
-            <DialogFooter className="gap-2 sm:gap-0">
+            <DialogFooter className="gap-2 sm:gap-0 pt-1">
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
                 onClick={() => setShowNewFolderModal(false)}
-                className="text-xs"
+                className="text-xs w-full sm:w-auto"
               >
                 Cancel
               </Button>
@@ -732,12 +785,15 @@ export const DrivePage: React.FC = () => {
                 type="submit"
                 size="sm"
                 disabled={isCreatingFolder || !newFolderName.trim()}
-                className="text-xs"
+                className="text-xs gap-1.5 w-full sm:w-auto"
               >
                 {isCreatingFolder ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
                 ) : (
-                  'Create'
+                  <>
+                    <span>Create</span>
+                    <CornerDownLeft className="h-3 w-3 opacity-70" />
+                  </>
                 )}
               </Button>
             </DialogFooter>
@@ -765,13 +821,13 @@ export const DrivePage: React.FC = () => {
                 required
               />
             </div>
-            <DialogFooter className="gap-2 sm:gap-0">
+            <DialogFooter className="gap-2 sm:gap-0 pt-1">
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
                 onClick={() => setRenameTarget(null)}
-                className="text-xs"
+                className="text-xs w-full sm:w-auto"
               >
                 Cancel
               </Button>
@@ -779,12 +835,15 @@ export const DrivePage: React.FC = () => {
                 type="submit"
                 size="sm"
                 disabled={isRenaming || !renameValue.trim()}
-                className="text-xs"
+                className="text-xs gap-1.5 w-full sm:w-auto"
               >
                 {isRenaming ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
                 ) : (
-                  'Save'
+                  <>
+                    <span>Save</span>
+                    <CornerDownLeft className="h-3 w-3 opacity-70" />
+                  </>
                 )}
               </Button>
             </DialogFooter>
