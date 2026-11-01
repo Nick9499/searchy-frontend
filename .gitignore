@@ -25,6 +25,3 @@ dist-ssr
 
 .env
 !.env.example
-
-# Vercel dynamic configuration
-vercel.json
