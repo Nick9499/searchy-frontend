@@ -1,0 +1,42 @@
+<svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="favEmBg" cx="50%" cy="50%" r="65%">
+      <stop offset="0%" stop-color="#064e3b" stop-opacity="0.35" />
+      <stop offset="100%" stop-color="#09090b" />
+    </radialGradient>
+    <linearGradient id="favEm1" x1="6" y1="5" x2="26" y2="12" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#34D399" />
+      <stop offset="100%" stop-color="#059669" />
+    </linearGradient>
+    <linearGradient id="favEm2" x1="8" y1="12" x2="24" y2="20" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#10B981" />
+      <stop offset="100%" stop-color="#0D9488" />
+    </linearGradient>
+    <linearGradient id="favEm3" x1="6" y1="20" x2="26" y2="27" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#047857" />
+      <stop offset="100%" stop-color="#14B8A6" />
+    </linearGradient>
+    <filter id="favEmShadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="1.5" stdDeviation="1" flood-color="#000000" flood-opacity="0.45" />
+    </filter>
+  </defs>
+
+  <!-- Container Squircle -->
+  <rect x="1" y="1" width="30" height="30" rx="7" fill="url(#favEmBg)" stroke="#10b98144" stroke-width="1" />
+
+  <!-- Plate 1 (Top Vault Tab) -->
+  <rect x="7" y="5" width="18" height="6.5" rx="3.25" fill="url(#favEm1)" />
+
+  <!-- Plate 2 (Center Fold Shifted Right) -->
+  <rect x="11" y="13" width="15" height="6.5" rx="3.25" fill="url(#favEm2)" filter="url(#favEmShadow)" />
+
+  <!-- Plate 3 (Bottom Vault Tab Shifted Left) -->
+  <rect x="6" y="21" width="18" height="6.5" rx="3.25" fill="url(#favEm3)" />
+
+  <!-- Indexing Track -->
+  <path d="M10 8 L22 16 L10 24" stroke="#6EE7B7" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.8" stroke-dasharray="2 3" />
+
+  <!-- Spark Pin -->
+  <circle cx="22" cy="16" r="2" fill="#34D399" />
+  <circle cx="22" cy="16" r="1" fill="#FFFFFF" />
+</svg>

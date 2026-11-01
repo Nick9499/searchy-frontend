@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { SearchyLogo } from '@/components/common/SearchyLogo';
 import { OtpVerificationForm } from './OtpVerificationForm';
 import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -138,6 +139,7 @@ export const AuthCard: React.FC = () => {
     <div className="w-full max-w-sm mx-auto">
       <Card className="border shadow-none">
         <CardHeader className="text-center pb-4 pt-6">
+          <SearchyLogo className="h-9 w-9 mx-auto mb-2.5" withContainer />
           <CardTitle className="text-xl font-semibold tracking-tight">
             Searchy
           </CardTitle>

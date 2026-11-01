@@ -10,6 +10,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { SearchyLogo } from '@/components/common/SearchyLogo';
 import { Link, useNavigate } from '@tanstack/react-router';
 import {
   Moon,
@@ -47,6 +48,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         {/* Brand & Nav links */}
         <div className="flex items-center gap-5">
           <Link to="/" className="flex items-center gap-2 hover:opacity-90 transition-opacity">
+            <SearchyLogo className="h-5 w-5" />
             <span className="text-sm font-semibold tracking-tight text-foreground">
               Searchy
             </span>
