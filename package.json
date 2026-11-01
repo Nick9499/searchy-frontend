@@ -5,8 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "prepare:vercel": "node scripts/prepare-vercel.js",
-    "build": "node scripts/prepare-vercel.js && tsc -b && vite build",
+    "prebuild": "node scripts/generate-vercel.js",
+    "build": "tsc -b && vite build",
     "preview": "vite preview"
   },
   "dependencies": {
