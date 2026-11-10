@@ -38,14 +38,14 @@ const DialogContent = React.forwardRef<
       ref={ref}
       className={cn(
         // Base / Mobile: Bottom Drawer
-        'fixed inset-x-0 bottom-0 z-50 grid w-full gap-4 border-t bg-background p-5 pb-6 shadow-2xl duration-200',
+        'fixed inset-x-0 bottom-0 z-50 grid w-full gap-4 border-t-[4px] border-dialog-border bg-background p-5 pb-6 shadow-2xl duration-200',
         'rounded-t-[20px] rounded-b-none border-x-0 border-b-0 max-h-[88vh] overflow-y-auto',
         'data-[state=open]:animate-in data-[state=closed]:animate-out',
         'data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0',
         'data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom',
         // Desktop (sm: >=640px): Centered Modal Dialog
         'sm:bottom-auto sm:right-auto sm:left-1/2 sm:top-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2',
-        'sm:max-w-lg sm:rounded-xl sm:border sm:border-border sm:p-6 sm:shadow-lg sm:overflow-visible',
+        'sm:max-w-lg sm:rounded-2xl sm:border-[4px] sm:border-dialog-border sm:p-6 sm:shadow-2xl sm:overflow-visible',
         'sm:data-[state=closed]:slide-out-to-bottom-0 sm:data-[state=open]:slide-in-from-bottom-0',
         'sm:data-[state=closed]:zoom-out-95 sm:data-[state=open]:zoom-in-95',
         'sm:data-[state=closed]:slide-out-to-left-1/2 sm:data-[state=closed]:slide-out-to-top-[48%]',

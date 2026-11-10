@@ -10,7 +10,7 @@ import { GoogleDriveIcon } from '@/components/common/GoogleDriveIcon';
 import { GoogleDriveImportDialog } from '@/components/common/GoogleDriveImportDialog';
 import { TwoFactorSettings } from '@/components/settings/TwoFactorSettings';
 import { SessionsSettings } from '@/components/settings/SessionsSettings';
-import { integrationApi } from '@/lib/api';
+import { integrationApi, extractErrorMessage } from '@/lib/api';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { ChevronLeft, Loader2, Trash2, CornerDownLeft } from 'lucide-react';
 import { toast } from 'sonner';
@@ -26,19 +26,41 @@ export const SettingsPage: React.FC = () => {
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
   // Cloud integrations state
-  const [isDriveConnected, setIsDriveConnected] = useState<boolean | null>(null);
+  const [driveStatus, setDriveStatus] = useState<
+    'checking' | 'connected' | 'not_connected' | 'expired'
+  >('checking');
   const [showDriveModal, setShowDriveModal] = useState(false);
 
-  React.useEffect(() => {
+  const checkDriveStatus = React.useCallback(() => {
+    setDriveStatus('checking');
     integrationApi
       .getRemoteFiles('google')
-      .then(() => setIsDriveConnected(true))
+      .then(() => setDriveStatus('connected'))
       .catch((err) => {
-        if (err?.response?.status === 400 || err?.response?.status === 404) {
-          setIsDriveConnected(false);
+        const errMsg = extractErrorMessage(err);
+        const status = err?.response?.status || err?.status;
+        if (
+          status === 401 ||
+          errMsg.toLowerCase().includes('expired') ||
+          errMsg.toLowerCase().includes('revoked') ||
+          errMsg.toLowerCase().includes('reconnect')
+        ) {
+          setDriveStatus('expired');
+        } else if (
+          status === 400 ||
+          status === 404 ||
+          errMsg.toLowerCase().includes('not connected')
+        ) {
+          setDriveStatus('not_connected');
+        } else {
+          setDriveStatus('not_connected');
         }
       });
   }, []);
+
+  React.useEffect(() => {
+    checkDriveStatus();
+  }, [checkDriveStatus]);
 
   React.useEffect(() => {
     if (user) {
@@ -207,17 +229,21 @@ export const SettingsPage: React.FC = () => {
                 <div className="flex items-center gap-1.5 mt-0.5">
                   <span
                     className={`h-1.5 w-1.5 rounded-full ${
-                      isDriveConnected
+                      driveStatus === 'connected'
                         ? 'bg-emerald-500'
-                        : isDriveConnected === false
+                        : driveStatus === 'expired'
+                        ? 'bg-amber-500'
+                        : driveStatus === 'not_connected'
                         ? 'bg-muted-foreground/60'
                         : 'bg-amber-500 animate-pulse'
                     }`}
                   />
                   <span className="text-[11px] text-muted-foreground">
-                    {isDriveConnected
+                    {driveStatus === 'connected'
                       ? 'Connected'
-                      : isDriveConnected === false
+                      : driveStatus === 'expired'
+                      ? 'Connection expired / revoked'
+                      : driveStatus === 'not_connected'
                       ? 'Not connected'
                       : 'Checking status...'}
                   </span>
@@ -233,7 +259,11 @@ export const SettingsPage: React.FC = () => {
               className="text-xs h-8 gap-1.5 w-full sm:w-auto shrink-0"
             >
               <GoogleDriveIcon className="h-3.5 w-3.5" />
-              {isDriveConnected ? 'Browse & Import' : 'Connect'}
+              {driveStatus === 'connected'
+                ? 'Browse & Import'
+                : driveStatus === 'expired'
+                ? 'Reconnect'
+                : 'Connect'}
             </Button>
           </div>
         </CardContent>
@@ -294,15 +324,7 @@ export const SettingsPage: React.FC = () => {
         onOpenChange={(open) => {
           setShowDriveModal(open);
           if (!open) {
-            // refresh drive status when dialog closes
-            integrationApi
-              .getRemoteFiles('google')
-              .then(() => setIsDriveConnected(true))
-              .catch((err) => {
-                if (err?.response?.status === 400 || err?.response?.status === 404) {
-                  setIsDriveConnected(false);
-                }
-              });
+            checkDriveStatus();
           }
         }}
         targetFolderName="Drive"

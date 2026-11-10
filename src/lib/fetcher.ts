@@ -265,9 +265,9 @@ export async function apiFetch<T = any>(
       `Request failed with status ${res.status}`;
 
     // Auto-clear invalid token and broadcast logout on 401
+    // (Ensure third-party integration endpoints like /api/integrations do NOT log out the user)
     if (res.status === 401) {
-      removeStoredToken();
-
+      const isIntegrationEndpoint = endpoint.includes('/api/integrations');
       const isLoginEndpoint =
         endpoint.includes('/api/users/login') ||
         endpoint.includes('/api/users/verify-otp') ||
@@ -275,10 +275,11 @@ export async function apiFetch<T = any>(
         endpoint.includes('/api/users/google');
 
       const isSessionRevoked =
-        !isLoginEndpoint ||
-        (data?.message && /session|token/i.test(data.message));
+        !isIntegrationEndpoint &&
+        (!isLoginEndpoint || (data?.message && /session|token/i.test(data.message)));
 
       if (isSessionRevoked) {
+        removeStoredToken();
         notifyAuthExpired(errorMsg);
       }
     }

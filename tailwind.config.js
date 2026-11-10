@@ -19,6 +19,7 @@ export default {
       },
       colors: {
         border: 'hsl(var(--border))',
+        'dialog-border': 'hsl(var(--dialog-border))',
         input: 'hsl(var(--input))',
         ring: 'hsl(var(--ring))',
         background: 'hsl(var(--background))',

@@ -30,6 +30,7 @@ import {
   Check,
   Download,
   ExternalLink,
+  AlertTriangle,
 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -55,6 +56,8 @@ export const GoogleDriveImportDialog: React.FC<GoogleDriveImportDialogProps> = (
 }) => {
   // Connection state
   const [isConnected, setIsConnected] = useState<boolean | null>(null);
+  const [isConnectionExpired, setIsConnectionExpired] = useState(false);
+  const [connectionError, setConnectionError] = useState<string | null>(null);
   const [isCheckingConnection, setIsCheckingConnection] = useState(false);
   const [isAuthorizing, setIsAuthorizing] = useState(false);
 
@@ -94,14 +97,34 @@ export const GoogleDriveImportDialog: React.FC<GoogleDriveImportDialogProps> = (
         const data = await integrationApi.getRemoteFiles('google', folderId);
         setItems(data.items || []);
         setIsConnected(true);
+        setIsConnectionExpired(false);
+        setConnectionError(null);
       } catch (err: any) {
         const errMsg = extractErrorMessage(err);
-        if (
-          err?.response?.status === 400 ||
-          err?.response?.status === 404 ||
-          errMsg.toLowerCase().includes('not connected')
-        ) {
+        const status = err?.response?.status || err?.status;
+
+        const isExpired =
+          status === 401 ||
+          errMsg.toLowerCase().includes('expired') ||
+          errMsg.toLowerCase().includes('revoked') ||
+          errMsg.toLowerCase().includes('reconnect');
+
+        const isNotConnected =
+          status === 400 ||
+          status === 404 ||
+          errMsg.toLowerCase().includes('not connected');
+
+        if (isExpired) {
           setIsConnected(false);
+          setIsConnectionExpired(true);
+          setConnectionError(
+            errMsg ||
+              'Google Drive connection has expired or been revoked. Please reconnect your account.'
+          );
+        } else if (isNotConnected) {
+          setIsConnected(false);
+          setIsConnectionExpired(false);
+          setConnectionError(null);
         } else {
           toast.error(errMsg);
         }
@@ -181,6 +204,8 @@ export const GoogleDriveImportDialog: React.FC<GoogleDriveImportDialogProps> = (
             }
             setIsAuthorizing(false);
             setIsConnected(true);
+            setIsConnectionExpired(false);
+            setConnectionError(null);
             setItems(res.items);
             toast.success('Google Drive connected successfully!');
             return;
@@ -364,7 +389,7 @@ export const GoogleDriveImportDialog: React.FC<GoogleDriveImportDialogProps> = (
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-xl max-h-[85vh] sm:max-h-[72vh] flex flex-col p-0 sm:p-0 overflow-hidden sm:rounded-xl">
+      <DialogContent className="sm:max-w-xl max-h-[85vh] sm:max-h-[72vh] flex flex-col p-0 sm:p-0 overflow-hidden sm:rounded-2xl">
         {/* Header */}
         <DialogHeader className="px-5 pt-4 pb-3 border-b">
           <div className="flex items-center gap-2.5">
@@ -408,20 +433,45 @@ export const GoogleDriveImportDialog: React.FC<GoogleDriveImportDialogProps> = (
               </div>
             </div>
           ) : !isConnected ? (
-            /* Not Connected State */
+            /* Not Connected / Expired State */
             <div className="py-10 flex flex-col items-center text-center max-w-md mx-auto space-y-4">
               <div className="p-4 rounded-2xl bg-muted/50 border border-muted-foreground/10 flex items-center justify-center">
                 <GoogleDriveIcon className="h-10 w-10" />
               </div>
-              <div className="space-y-1">
-                <h3 className="text-sm font-semibold text-foreground">
-                  Connect your Google Drive
-                </h3>
-                <p className="text-xs text-muted-foreground leading-relaxed">
-                  Connect your account to browse and import your Google Drive
-                  documents, PDFs, images, and folders directly into Searchy.
-                </p>
-              </div>
+
+              {isConnectionExpired ? (
+                <div className="space-y-3 w-full">
+                  <div className="flex items-start gap-2.5 p-3 rounded-lg border border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400 text-xs text-left">
+                    <AlertTriangle className="h-4 w-4 shrink-0 text-amber-500 mt-0.5" />
+                    <div>
+                      <p className="font-semibold">Connection Expired or Revoked</p>
+                      <p className="mt-0.5 text-muted-foreground">
+                        {connectionError ||
+                          'Your Google Drive access has expired or was revoked. Please reconnect your account.'}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="space-y-1">
+                    <h3 className="text-sm font-semibold text-foreground">
+                      Reconnect Google Drive
+                    </h3>
+                    <p className="text-xs text-muted-foreground leading-relaxed">
+                      Re-authorize Searchy to regain access to your Google Drive documents, PDFs, images, and folders.
+                    </p>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-1">
+                  <h3 className="text-sm font-semibold text-foreground">
+                    Connect your Google Drive
+                  </h3>
+                  <p className="text-xs text-muted-foreground leading-relaxed">
+                    Connect your account to browse and import your Google Drive
+                    documents, PDFs, images, and folders directly into Searchy.
+                  </p>
+                </div>
+              )}
 
               <div className="flex items-center gap-2 pt-2">
                 <Button
@@ -438,7 +488,7 @@ export const GoogleDriveImportDialog: React.FC<GoogleDriveImportDialogProps> = (
                   ) : (
                     <>
                       <GoogleDriveIcon className="h-3.5 w-3.5" />
-                      Connect Google Drive
+                      {isConnectionExpired ? 'Reconnect Google Drive' : 'Connect Google Drive'}
                     </>
                   )}
                 </Button>
