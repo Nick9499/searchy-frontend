@@ -3,6 +3,7 @@ import { authApi, extractErrorMessage } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { OtpInput } from '@/components/ui/otp-input';
 import {
   Card,
   CardContent,
@@ -311,22 +312,18 @@ export const TwoFactorSettings: React.FC = () => {
               </div>
 
               {/* Code Verification Input */}
-              <div className="space-y-1.5 pt-1">
-                <Label htmlFor="setup-code" className="text-xs">
+              <div className="space-y-2 pt-1">
+                <Label htmlFor="setup-code" className="text-xs text-center block">
                   6-Digit Verification Code
                 </Label>
-                <Input
-                  id="setup-code"
-                  type="text"
-                  inputMode="numeric"
-                  placeholder="123456"
-                  value={setupCode}
-                  onChange={(e) => setSetupCode(e.target.value)}
-                  maxLength={6}
-                  className="text-center font-mono tracking-widest text-sm"
-                  autoFocus
-                  required
-                />
+                <div className="py-1">
+                  <OtpInput
+                    value={setupCode}
+                    onChange={setSetupCode}
+                    autoFocus
+                    disabled={isEnabling}
+                  />
+                </div>
               </div>
 
               <DialogFooter className="gap-2 sm:gap-0 pt-2">
@@ -458,21 +455,17 @@ export const TwoFactorSettings: React.FC = () => {
               />
             </div>
 
-            <div className="space-y-1">
-              <Label htmlFor="disable-code" className="text-xs">
+            <div className="space-y-2">
+              <Label htmlFor="disable-code" className="text-xs text-center block">
                 Current 2FA Code
               </Label>
-              <Input
-                id="disable-code"
-                type="text"
-                inputMode="numeric"
-                placeholder="123456"
-                value={disableCode}
-                onChange={(e) => setDisableCode(e.target.value)}
-                maxLength={6}
-                className="text-center font-mono tracking-widest text-sm"
-                required
-              />
+              <div className="py-1">
+                <OtpInput
+                  value={disableCode}
+                  onChange={setDisableCode}
+                  disabled={isDisabling}
+                />
+              </div>
             </div>
 
             <DialogFooter className="gap-2 sm:gap-0 pt-3">

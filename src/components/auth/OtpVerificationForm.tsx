@@ -1,24 +1,20 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { OtpInput } from '@/components/ui/otp-input';
 import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 
 export const OtpVerificationForm: React.FC = () => {
   const { pendingOtp, setPendingOtp, verifyOtp, resendOtp, resetPassword } = useAuth();
-  const [digits, setDigits] = useState<string[]>(['', '', '', '', '', '']);
+  const [code, setCode] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isResending, setIsResending] = useState(false);
   const [cooldown, setCooldown] = useState(60);
-  const inputsRef = useRef<(HTMLInputElement | null)[]>([]);
-
-  useEffect(() => {
-    inputsRef.current[0]?.focus();
-  }, []);
 
   useEffect(() => {
     if (cooldown <= 0) return;
@@ -31,39 +27,6 @@ export const OtpVerificationForm: React.FC = () => {
   if (!pendingOtp) return null;
 
   const isResetMode = pendingOtp.purpose === 'RESET_PASSWORD';
-
-  const handleDigitChange = (index: number, val: string) => {
-    const char = val.slice(-1);
-    const newDigits = [...digits];
-    newDigits[index] = char;
-    setDigits(newDigits);
-
-    if (char && index < 5) {
-      inputsRef.current[index + 1]?.focus();
-    }
-  };
-
-  const handleKeyDown = (index: number, e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Backspace' && !digits[index] && index > 0) {
-      inputsRef.current[index - 1]?.focus();
-    }
-  };
-
-  const handlePaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
-    e.preventDefault();
-    const paste = e.clipboardData.getData('text').trim();
-    if (!/^\d+$/.test(paste)) return;
-    const chars = paste.slice(0, 6).split('');
-    const newDigits = [...digits];
-    chars.forEach((c, i) => {
-      newDigits[i] = c;
-    });
-    setDigits(newDigits);
-    const targetIdx = Math.min(chars.length, 5);
-    inputsRef.current[targetIdx]?.focus();
-  };
-
-  const code = digits.join('');
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -101,8 +64,7 @@ export const OtpVerificationForm: React.FC = () => {
       const ok = await resendOtp();
       if (ok) {
         setCooldown(60);
-        setDigits(['', '', '', '', '', '']);
-        inputsRef.current[0]?.focus();
+        setCode('');
       }
     } finally {
       setIsResending(false);
@@ -121,23 +83,13 @@ export const OtpVerificationForm: React.FC = () => {
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="flex justify-center gap-1.5">
-          {digits.map((digit, idx) => (
-            <input
-              key={idx}
-              ref={(el) => {
-                inputsRef.current[idx] = el;
-              }}
-              type="text"
-              inputMode="numeric"
-              maxLength={1}
-              value={digit}
-              onChange={(e) => handleDigitChange(idx, e.target.value)}
-              onKeyDown={(e) => handleKeyDown(idx, e)}
-              onPaste={handlePaste}
-              className="h-10 w-9 rounded-lg border border-input bg-transparent text-center text-base font-semibold text-foreground transition-colors hover:border-foreground/40 focus:outline-none focus:ring-1 focus:ring-ring"
-            />
-          ))}
+        <div className="py-1">
+          <OtpInput
+            value={code}
+            onChange={setCode}
+            autoFocus
+            disabled={isSubmitting}
+          />
         </div>
 
         {isResetMode && (

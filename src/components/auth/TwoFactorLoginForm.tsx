@@ -3,6 +3,7 @@ import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { OtpInput } from '@/components/ui/otp-input';
 import { ShieldCheck, KeyRound, Loader2, ArrowLeft, CornerDownLeft } from 'lucide-react';
 
 export const TwoFactorLoginForm: React.FC = () => {
@@ -46,31 +47,42 @@ export const TwoFactorLoginForm: React.FC = () => {
         </div>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-3 pt-1">
-        <div className="space-y-1">
-          <Label htmlFor="2fa-code" className="text-xs">
+      <form onSubmit={handleSubmit} className="space-y-4 pt-1">
+        <div className="space-y-2">
+          <Label htmlFor="2fa-code" className="text-xs text-center block">
             {isRecoveryMode ? 'Backup Recovery Code' : '6-Digit Authenticator Code'}
           </Label>
-          <Input
-            id="2fa-code"
-            type="text"
-            inputMode={isRecoveryMode ? 'text' : 'numeric'}
-            autoComplete="one-time-code"
-            placeholder={isRecoveryMode ? 'e.g. 4a2f8b9c1d' : '123456'}
-            value={code}
-            onChange={(e) => setCode(e.target.value)}
-            className="text-center font-mono tracking-widest text-sm"
-            maxLength={isRecoveryMode ? 20 : 6}
-            autoFocus
-            required
-          />
+
+          {isRecoveryMode ? (
+            <Input
+              id="2fa-code"
+              type="text"
+              autoComplete="one-time-code"
+              placeholder="e.g. 4a2f8b9c1d"
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              className="text-center font-mono tracking-widest text-sm"
+              maxLength={20}
+              autoFocus
+              required
+            />
+          ) : (
+            <div className="py-1">
+              <OtpInput
+                value={code}
+                onChange={setCode}
+                autoFocus
+                disabled={isSubmitting}
+              />
+            </div>
+          )}
         </div>
 
         <Button
           type="submit"
           className="w-full text-xs font-medium gap-1.5"
           size="sm"
-          disabled={!code.trim() || isSubmitting}
+          disabled={isRecoveryMode ? !code.trim() : code.length !== 6 || isSubmitting}
         >
           {isSubmitting ? (
             <span className="flex items-center gap-1.5">
