@@ -6,6 +6,27 @@ export interface User {
   email: string;
   createdAt?: string;
   isVerified?: boolean;
+  twoFactorEnabled?: boolean;
+}
+
+export interface UserSession {
+  id: string;
+  ip: string;
+  current: boolean;
+  userAgent: string;
+  createdAt: string;
+  lastActiveAt: string;
+}
+
+export interface TwoFactorSetupResponse {
+  secret: string;
+  qrCodeUrl: string;
+  message: string;
+}
+
+export interface TwoFactorEnableResponse {
+  message: string;
+  recoveryCodes: string[];
 }
 
 export interface AuthResponse {

@@ -7,6 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { SearchyLogo } from '@/components/common/SearchyLogo';
 import { OtpVerificationForm } from './OtpVerificationForm';
+import { TwoFactorLoginForm } from './TwoFactorLoginForm';
 import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -17,6 +18,7 @@ export const AuthCard: React.FC = () => {
     forgotPassword,
     googleSignIn,
     pendingOtp,
+    pending2FA,
   } = useAuth();
 
   const [activeTab, setActiveTab] = useState<'login' | 'signup'>('login');
@@ -144,7 +146,9 @@ export const AuthCard: React.FC = () => {
             Searchy
           </CardTitle>
           <CardDescription className="text-xs">
-            {showForgotPassword
+            {pending2FA
+              ? 'Enter your authentication code'
+              : showForgotPassword
               ? 'Reset your account password'
               : activeTab === 'login'
               ? 'Sign in to your account'
@@ -153,7 +157,9 @@ export const AuthCard: React.FC = () => {
         </CardHeader>
 
         <CardContent className="space-y-4 pt-0">
-          {pendingOtp ? (
+          {pending2FA ? (
+            <TwoFactorLoginForm />
+          ) : pendingOtp ? (
             <OtpVerificationForm />
           ) : showForgotPassword ? (
             <form onSubmit={handleForgotSubmit} className="space-y-3">

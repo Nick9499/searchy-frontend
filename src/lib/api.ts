@@ -1,6 +1,9 @@
 import type {
   OtpPurpose,
   User,
+  UserSession,
+  TwoFactorSetupResponse,
+  TwoFactorEnableResponse,
   FolderItem,
   FileItem,
   FolderContentsResponse,
@@ -28,6 +31,8 @@ export interface ApiResponse<T = any> {
   data?: T;
   message?: string;
   token?: string;
+  tempToken?: string;
+  requires2FA?: boolean;
   userId?: string;
   requiresVerification?: boolean;
   user?: User;
@@ -97,6 +102,48 @@ export const authApi = {
   // POST /api/users/logout
   logout: async () => {
     const res = await api.post<{ message: string }>('/api/users/logout');
+    return res.data;
+  },
+
+  // POST /api/users/logout-all
+  logoutAll: async () => {
+    const res = await api.post<{ message: string }>('/api/users/logout-all');
+    return res.data;
+  },
+
+  // POST /api/users/2fa/verify
+  verify2FA: async (data: { tempToken: string; code: string }) => {
+    const res = await api.post<{ token: string; message: string }>('/api/users/2fa/verify', data);
+    return res.data;
+  },
+
+  // POST /api/users/2fa/setup
+  setup2FA: async () => {
+    const res = await api.post<TwoFactorSetupResponse>('/api/users/2fa/setup');
+    return res.data;
+  },
+
+  // POST /api/users/2fa/enable
+  enable2FA: async (data: { code: string }) => {
+    const res = await api.post<TwoFactorEnableResponse>('/api/users/2fa/enable', data);
+    return res.data;
+  },
+
+  // POST /api/users/2fa/disable
+  disable2FA: async (data: { password: string; code: string }) => {
+    const res = await api.post<{ message: string }>('/api/users/2fa/disable', data);
+    return res.data;
+  },
+
+  // GET /api/users/sessions
+  listSessions: async () => {
+    const res = await api.get<{ sessions: UserSession[] }>('/api/users/sessions');
+    return res.data.sessions;
+  },
+
+  // DELETE /api/users/sessions/:sessionId
+  revokeSession: async (sessionId: string) => {
+    const res = await api.delete<{ message: string }>(`/api/users/sessions/${sessionId}`);
     return res.data;
   },
 

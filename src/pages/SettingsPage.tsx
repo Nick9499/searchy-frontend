@@ -8,6 +8,8 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { ConfirmDeleteDialog } from '@/components/common/ConfirmDeleteDialog';
 import { GoogleDriveIcon } from '@/components/common/GoogleDriveIcon';
 import { GoogleDriveImportDialog } from '@/components/common/GoogleDriveImportDialog';
+import { TwoFactorSettings } from '@/components/settings/TwoFactorSettings';
+import { SessionsSettings } from '@/components/settings/SessionsSettings';
 import { integrationApi } from '@/lib/api';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { ChevronLeft, Loader2, Trash2, CornerDownLeft } from 'lucide-react';
@@ -236,6 +238,12 @@ export const SettingsPage: React.FC = () => {
           </div>
         </CardContent>
       </Card>
+
+      {/* Two-Factor Authentication Card */}
+      <TwoFactorSettings />
+
+      {/* Active Sessions Card */}
+      <SessionsSettings />
 
       {/* Danger Zone Card */}
       <Card className="shadow-none border-destructive/20">

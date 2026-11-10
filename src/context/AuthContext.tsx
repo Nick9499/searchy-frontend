@@ -16,6 +16,10 @@ interface PendingOtpState {
   description: string;
 }
 
+interface Pending2FAState {
+  tempToken: string;
+}
+
 interface AuthContextType {
   user: User | null;
   token: string | null;
@@ -24,6 +28,9 @@ interface AuthContextType {
   isBackendConnected: boolean;
   pendingOtp: PendingOtpState | null;
   setPendingOtp: (val: PendingOtpState | null) => void;
+  pending2FA: Pending2FAState | null;
+  verify2FALogin: (code: string) => Promise<boolean>;
+  cancel2FA: () => void;
   login: (email: string, password: string) => Promise<boolean>;
   signup: (name: string, email: string, password: string) => Promise<boolean>;
   verifyOtp: (code: string) => Promise<boolean>;
@@ -34,6 +41,7 @@ interface AuthContextType {
   updateProfile: (data: { name?: string; email?: string }) => Promise<boolean>;
   deleteAccount: () => Promise<boolean>;
   logout: () => void;
+  logoutAll: () => Promise<void>;
   refreshUser: () => Promise<void>;
 }
 
@@ -45,6 +53,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isBackendConnected, setIsBackendConnected] = useState<boolean>(false);
   const [pendingOtp, setPendingOtp] = useState<PendingOtpState | null>(null);
+  const [pending2FA, setPending2FA] = useState<Pending2FAState | null>(null);
 
   const checkBackendAndUser = useCallback(async () => {
     setIsLoading(true);
@@ -95,6 +104,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           description: 'A 6-digit verification code has been sent to your email to confirm your identity.',
         });
         toast.info(res.message);
+        return false;
+      }
+
+      // Case 2: Two-Factor Authentication required (200 with requires2FA: true)
+      if (res.requires2FA && res.tempToken) {
+        setPending2FA({ tempToken: res.tempToken });
+        toast.info(res.message || 'Please provide your 2FA verification code');
         return false;
       }
 
@@ -283,8 +299,58 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setToken(null);
       setUser(null);
       setPendingOtp(null);
+      setPending2FA(null);
       toast.info('Logged out');
     }
+  };
+
+  const logoutAll = async () => {
+    try {
+      await authApi.logoutAll();
+      toast.success('Logged out of all devices');
+    } catch (err) {
+      toast.error(extractErrorMessage(err));
+    } finally {
+      removeStoredToken();
+      setToken(null);
+      setUser(null);
+      setPendingOtp(null);
+      setPending2FA(null);
+    }
+  };
+
+  const verify2FALogin = async (code: string): Promise<boolean> => {
+    if (!pending2FA) {
+      toast.error('No pending 2FA authentication session');
+      return false;
+    }
+
+    try {
+      const res = await authApi.verify2FA({
+        tempToken: pending2FA.tempToken,
+        code,
+      });
+
+      if (res.token) {
+        setStoredToken(res.token);
+        setToken(res.token);
+      } else {
+        setToken('cookie-session');
+      }
+
+      const userData = await authApi.getMe();
+      setUser(userData);
+      setPending2FA(null);
+      toast.success(res.message || `Welcome back, ${userData.name}!`);
+      return true;
+    } catch (err) {
+      toast.error(extractErrorMessage(err));
+      return false;
+    }
+  };
+
+  const cancel2FA = () => {
+    setPending2FA(null);
   };
 
   return (
@@ -297,6 +363,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isBackendConnected,
         pendingOtp,
         setPendingOtp,
+        pending2FA,
+        verify2FALogin,
+        cancel2FA,
         login,
         signup,
         verifyOtp,
@@ -307,6 +376,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         updateProfile,
         deleteAccount,
         logout,
+        logoutAll,
         refreshUser,
       }}
     >
