@@ -15,6 +15,7 @@ import {
   FileAudio,
   File,
   Trash2,
+  X,
 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -101,9 +102,12 @@ export const FilePreviewDialog: React.FC<FilePreviewDialogProps> = ({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-3xl w-full p-4 sm:p-5 max-h-[88vh] sm:max-h-[85vh] flex flex-col overflow-hidden">
+      <DialogContent
+        hideCloseButton
+        className="sm:max-w-3xl w-full p-4 sm:p-5 max-h-[88vh] sm:max-h-[85vh] flex flex-col overflow-hidden"
+      >
         <DialogHeader className="pb-3 border-b shrink-0">
-          <div className="flex items-center justify-between pr-6 gap-2">
+          <div className="flex items-center justify-between gap-3">
             <div className="min-w-0 flex-1">
               <DialogTitle className="text-sm font-semibold truncate" title={file.name}>
                 {file.name}
@@ -137,6 +141,16 @@ export const FilePreviewDialog: React.FC<FilePreviewDialogProps> = ({
                   <Trash2 className="h-3.5 w-3.5" />
                 </Button>
               )}
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => onOpenChange(false)}
+                className="h-8 w-8 text-muted-foreground hover:text-foreground"
+                title="Close"
+              >
+                <X className="h-4 w-4" />
+                <span className="sr-only">Close</span>
+              </Button>
             </div>
           </div>
         </DialogHeader>

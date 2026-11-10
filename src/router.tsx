@@ -11,12 +11,13 @@ import { DrivePage } from '@/pages/DrivePage';
 import { TrashPage } from '@/pages/TrashPage';
 import { SettingsPage } from '@/pages/SettingsPage';
 import { AuthCard } from '@/components/auth/AuthCard';
+import { BackendOfflineView } from '@/components/common/BackendOfflineView';
 import { Toaster } from 'sonner';
 import { Loader2, Moon, Sun } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 const RootComponent: React.FC = () => {
-  const { user, isAuthenticated, isLoading } = useAuth();
+  const { user, isAuthenticated, isLoading, isBackendConnected } = useAuth();
   const [theme, setTheme] = useState<'light' | 'dark'>('dark');
 
   useEffect(() => {
@@ -37,6 +38,16 @@ const RootComponent: React.FC = () => {
       <div className="min-h-screen w-full flex items-center justify-center bg-background text-foreground">
         <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
       </div>
+    );
+  }
+
+  if (!isBackendConnected) {
+    return (
+      <BackendOfflineView
+        theme={theme}
+        toggleTheme={toggleTheme}
+        onRetry={() => window.location.reload()}
+      />
     );
   }
 

@@ -1,5 +1,34 @@
 import { getStoredToken, removeStoredToken } from './token';
 
+export const AUTH_EXPIRED_EVENT = 'searchy:auth-expired';
+export const BACKEND_DOWN_EVENT = 'searchy:backend-down';
+export const BACKEND_UP_EVENT = 'searchy:backend-up';
+
+export function notifyBackendDown() {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(BACKEND_DOWN_EVENT));
+  }
+}
+
+export function notifyBackendUp() {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(BACKEND_UP_EVENT));
+  }
+}
+
+export function notifyAuthExpired(message?: string) {
+  removeStoredToken();
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(
+      new CustomEvent(AUTH_EXPIRED_EVENT, {
+        detail: {
+          message: message || 'Your session has expired or was revoked. Please sign in again.',
+        },
+      })
+    );
+  }
+}
+
 export class ApiError extends Error {
   status: number;
   data: any;
@@ -98,6 +127,7 @@ const uploadWithProgress = <T>(
     }
 
     xhr.onload = () => {
+      notifyBackendUp();
       let responseData: any = null;
       const contentType = xhr.getResponseHeader('content-type') || '';
       try {
@@ -110,8 +140,13 @@ const uploadWithProgress = <T>(
         responseData = xhr.responseText;
       }
 
-      if (xhr.status === 401 && getStoredToken()) {
+      if (xhr.status === 401) {
         removeStoredToken();
+        const errorMsg =
+          responseData?.message ||
+          responseData?.error ||
+          'Your session has expired or was revoked. Please sign in again.';
+        notifyAuthExpired(errorMsg);
       }
 
       if (xhr.status >= 200 && xhr.status < 300) {
@@ -144,6 +179,7 @@ const uploadWithProgress = <T>(
     };
 
     xhr.onerror = () => {
+      notifyBackendDown();
       reject(
         new ApiError(
           'Unable to reach backend server. Please check your connection or backend server status.',
@@ -219,17 +255,35 @@ export async function apiFetch<T = any>(
       data = null;
     }
 
-    // Auto-clear invalid token on 401
-    if (res.status === 401 && getStoredToken()) {
+    // Notify that backend responded
+    notifyBackendUp();
+
+    const errorMsg =
+      data?.message ||
+      data?.error ||
+      res.statusText ||
+      `Request failed with status ${res.status}`;
+
+    // Auto-clear invalid token and broadcast logout on 401
+    if (res.status === 401) {
       removeStoredToken();
+
+      const isLoginEndpoint =
+        endpoint.includes('/api/users/login') ||
+        endpoint.includes('/api/users/verify-otp') ||
+        endpoint.includes('/api/users/2fa/verify') ||
+        endpoint.includes('/api/users/google');
+
+      const isSessionRevoked =
+        !isLoginEndpoint ||
+        (data?.message && /session|token/i.test(data.message));
+
+      if (isSessionRevoked) {
+        notifyAuthExpired(errorMsg);
+      }
     }
 
     if (!res.ok) {
-      const errorMsg =
-        data?.message ||
-        data?.error ||
-        res.statusText ||
-        `Request failed with status ${res.status}`;
       throw new ApiError(errorMsg, res.status, data);
     }
 
@@ -244,6 +298,7 @@ export async function apiFetch<T = any>(
     }
 
     if (err instanceof TypeError && err.message.toLowerCase().includes('fetch')) {
+      notifyBackendDown();
       throw new ApiError(
         'Unable to reach backend server. Please check your connection or backend server status.',
         0

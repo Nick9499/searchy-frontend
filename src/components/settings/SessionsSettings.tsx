@@ -98,7 +98,8 @@ export const SessionsSettings: React.FC = () => {
   const { logoutAll } = useAuth();
   const [sessions, setSessions] = useState<UserSession[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [revokingId, setRevokingId] = useState<string | null>(null);
+  const [sessionToRevoke, setSessionToRevoke] = useState<UserSession | null>(null);
+  const [isRevoking, setIsRevoking] = useState(false);
   const [showLogoutAllConfirm, setShowLogoutAllConfirm] = useState(false);
   const [isLoggingOutAll, setIsLoggingOutAll] = useState(false);
 
@@ -118,16 +119,18 @@ export const SessionsSettings: React.FC = () => {
     fetchSessions();
   }, [fetchSessions]);
 
-  const handleRevoke = async (sessionId: string) => {
-    setRevokingId(sessionId);
+  const handleConfirmRevoke = async () => {
+    if (!sessionToRevoke) return;
+    setIsRevoking(true);
     try {
-      await authApi.revokeSession(sessionId);
-      setSessions((prev) => prev.filter((s) => s.id !== sessionId));
+      await authApi.revokeSession(sessionToRevoke.id);
+      setSessions((prev) => prev.filter((s) => s.id !== sessionToRevoke.id));
       toast.success('Session revoked successfully');
+      setSessionToRevoke(null);
     } catch (err) {
       toast.error(extractErrorMessage(err));
     } finally {
-      setRevokingId(null);
+      setIsRevoking(false);
     }
   };
 
@@ -237,13 +240,9 @@ export const SessionsSettings: React.FC = () => {
                       type="button"
                       variant="outline"
                       size="sm"
-                      disabled={revokingId === session.id}
-                      onClick={() => handleRevoke(session.id)}
+                      onClick={() => setSessionToRevoke(session)}
                       className="text-xs h-7 px-2.5 text-muted-foreground hover:text-destructive hover:border-destructive/30 shrink-0 self-end sm:self-center"
                     >
-                      {revokingId === session.id ? (
-                        <Loader2 className="h-3 w-3 animate-spin mr-1" />
-                      ) : null}
                       Revoke
                     </Button>
                   )}
@@ -270,6 +269,26 @@ export const SessionsSettings: React.FC = () => {
         )}
       </CardContent>
 
+      {/* Individual Session Revoke Confirm Dialog */}
+      <ConfirmDeleteDialog
+        open={!!sessionToRevoke}
+        onOpenChange={(open) => {
+          if (!open && !isRevoking) setSessionToRevoke(null);
+        }}
+        title="Revoke Session Access?"
+        description={
+          sessionToRevoke
+            ? `Are you sure you want to sign out ${
+                parseUserAgent(sessionToRevoke.userAgent).browser
+              } on ${parseUserAgent(sessionToRevoke.userAgent).os}? This device will be logged out immediately.`
+            : 'Are you sure you want to revoke access for this device?'
+        }
+        warning={false}
+        confirmText="Revoke Access"
+        isDeleting={isRevoking}
+        onConfirm={handleConfirmRevoke}
+      />
+
       {/* Logout All Confirm Dialog */}
       <ConfirmDeleteDialog
         open={showLogoutAllConfirm}
@@ -277,7 +296,6 @@ export const SessionsSettings: React.FC = () => {
         title="Sign out of all devices?"
         description="This will invalidate all active sessions across all browsers and devices, including this one. You will need to log in again."
         confirmText="Sign out of all devices"
-        requireConfirmInput={false}
         isDeleting={isLoggingOutAll}
         onConfirm={handleLogoutAll}
       />

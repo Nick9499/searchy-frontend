@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import {
   Dialog,
   DialogContent,
@@ -8,8 +8,6 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { AlertTriangle, Loader2, CornerDownLeft } from 'lucide-react';
 
 interface ConfirmDeleteDialogProps {
@@ -34,23 +32,9 @@ export const ConfirmDeleteDialog: React.FC<ConfirmDeleteDialogProps> = ({
   itemName,
   warning,
   confirmText = 'Delete',
-  requireConfirmInput = true,
-  confirmKeyword = 'delete',
   isDeleting = false,
   onConfirm,
 }) => {
-  const [confirmInput, setConfirmInput] = useState('');
-
-  useEffect(() => {
-    if (open) {
-      setConfirmInput('');
-    }
-  }, [open]);
-
-  const isMatch = requireConfirmInput
-    ? confirmInput.trim().toLowerCase() === confirmKeyword.toLowerCase()
-    : true;
-
   const warningText =
     typeof warning === 'string'
       ? warning
@@ -83,43 +67,19 @@ export const ConfirmDeleteDialog: React.FC<ConfirmDeleteDialogProps> = ({
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            if (isMatch && !isDeleting) {
+            if (!isDeleting) {
               onConfirm();
             }
           }}
         >
-          <div className="space-y-3 py-1">
-            {/* Orange Warning Banner */}
-            {warningText && (
+          {warningText && (
+            <div className="py-1">
               <div className="flex items-center gap-2 p-2.5 rounded-md border border-orange-500/30 bg-orange-500/10 text-orange-600 dark:text-orange-400 text-xs">
                 <AlertTriangle className="h-4 w-4 shrink-0 text-orange-500" />
                 <span className="font-medium">{warningText}</span>
               </div>
-            )}
-
-            {/* Confirm input box */}
-            {requireConfirmInput && (
-              <div className="space-y-1.5">
-                <Label htmlFor="confirm-delete-input" className="text-xs text-muted-foreground">
-                  To confirm, type{' '}
-                  <span className="font-semibold text-foreground font-mono">
-                    {confirmKeyword}
-                  </span>{' '}
-                  below:
-                </Label>
-                <Input
-                  id="confirm-delete-input"
-                  type="text"
-                  value={confirmInput}
-                  onChange={(e) => setConfirmInput(e.target.value)}
-                  placeholder={confirmKeyword}
-                  className="font-mono"
-                  autoComplete="off"
-                  autoFocus
-                />
-              </div>
-            )}
-          </div>
+            </div>
+          )}
 
           <DialogFooter className="gap-2 sm:gap-0 pt-4">
             <Button
@@ -136,8 +96,9 @@ export const ConfirmDeleteDialog: React.FC<ConfirmDeleteDialogProps> = ({
               type="submit"
               variant="destructive"
               size="sm"
-              disabled={!isMatch || isDeleting}
+              disabled={isDeleting}
               className="text-xs gap-1.5 w-full sm:w-auto"
+              autoFocus
             >
               {isDeleting ? (
                 <span className="flex items-center gap-1.5">

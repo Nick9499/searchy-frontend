@@ -11,7 +11,18 @@ import type {
   RemoteFileItem,
   CloudImportResponse,
 } from '@/types';
-import { http, apiFetch, ApiError, extractErrorMessage } from './fetcher';
+import {
+  http,
+  apiFetch,
+  ApiError,
+  extractErrorMessage,
+  AUTH_EXPIRED_EVENT,
+  notifyAuthExpired,
+  BACKEND_DOWN_EVENT,
+  BACKEND_UP_EVENT,
+  notifyBackendDown,
+  notifyBackendUp,
+} from './fetcher';
 import { getStoredToken, setStoredToken, removeStoredToken } from './token';
 
 export {
@@ -19,6 +30,12 @@ export {
   apiFetch,
   ApiError,
   extractErrorMessage,
+  AUTH_EXPIRED_EVENT,
+  notifyAuthExpired,
+  BACKEND_DOWN_EVENT,
+  BACKEND_UP_EVENT,
+  notifyBackendDown,
+  notifyBackendUp,
   getStoredToken,
   setStoredToken,
   removeStoredToken,

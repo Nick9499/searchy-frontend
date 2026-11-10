@@ -3,7 +3,7 @@ import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { ShieldCheck, KeyRound, Loader2, ArrowLeft } from 'lucide-react';
+import { ShieldCheck, KeyRound, Loader2, ArrowLeft, CornerDownLeft } from 'lucide-react';
 
 export const TwoFactorLoginForm: React.FC = () => {
   const { verify2FALogin, cancel2FA } = useAuth();
@@ -68,16 +68,19 @@ export const TwoFactorLoginForm: React.FC = () => {
 
         <Button
           type="submit"
-          className="w-full text-xs font-medium"
+          className="w-full text-xs font-medium gap-1.5"
           size="sm"
           disabled={!code.trim() || isSubmitting}
         >
           {isSubmitting ? (
-            <span className="flex items-center gap-2">
+            <span className="flex items-center gap-1.5">
               <Loader2 className="h-3.5 w-3.5 animate-spin" /> Verifying...
             </span>
           ) : (
-            'Verify & Sign In'
+            <>
+              <span>Verify & Sign In</span>
+              <CornerDownLeft className="h-3 w-3 opacity-70" />
+            </>
           )}
         </Button>
 

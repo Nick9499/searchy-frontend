@@ -5,6 +5,9 @@ import {
   setStoredToken,
   removeStoredToken,
   extractErrorMessage,
+  AUTH_EXPIRED_EVENT,
+  BACKEND_DOWN_EVENT,
+  BACKEND_UP_EVENT,
 } from '@/lib/api';
 import type { User, OtpPurpose } from '@/types';
 import { toast } from 'sonner';
@@ -43,6 +46,7 @@ interface AuthContextType {
   logout: () => void;
   logoutAll: () => Promise<void>;
   refreshUser: () => Promise<void>;
+  checkBackendAndUser: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -57,21 +61,28 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const checkBackendAndUser = useCallback(async () => {
     setIsLoading(true);
+    let backendAvailable = false;
     try {
       await authApi.healthCheck();
+      backendAvailable = true;
       setIsBackendConnected(true);
     } catch {
+      backendAvailable = false;
       setIsBackendConnected(false);
     }
 
-    const currentToken = getStoredToken();
-    try {
-      const userData = await authApi.getMe();
-      setUser(userData);
-      setToken(currentToken || 'cookie-session');
-    } catch {
-      removeStoredToken();
-      setToken(null);
+    if (backendAvailable) {
+      const currentToken = getStoredToken();
+      try {
+        const userData = await authApi.getMe();
+        setUser(userData);
+        setToken(currentToken || 'cookie-session');
+      } catch {
+        removeStoredToken();
+        setToken(null);
+        setUser(null);
+      }
+    } else {
       setUser(null);
     }
     setIsLoading(false);
@@ -80,6 +91,51 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   useEffect(() => {
     checkBackendAndUser();
   }, [checkBackendAndUser]);
+
+  useEffect(() => {
+    let lastAlertTime = 0;
+
+    const handleAuthExpired = (event: Event) => {
+      const customEvent = event as CustomEvent<{ message?: string }>;
+      const msg =
+        customEvent.detail?.message ||
+        'Your session has expired or was revoked. Please log in again.';
+
+      removeStoredToken();
+      setToken(null);
+      setPendingOtp(null);
+      setPending2FA(null);
+
+      setUser((currentUser) => {
+        if (currentUser) {
+          const now = Date.now();
+          if (now - lastAlertTime > 2500) {
+            toast.error(msg);
+            lastAlertTime = now;
+          }
+        }
+        return null;
+      });
+    };
+
+    const handleBackendDown = () => {
+      setIsBackendConnected(false);
+    };
+
+    const handleBackendUp = () => {
+      setIsBackendConnected(true);
+    };
+
+    window.addEventListener(AUTH_EXPIRED_EVENT, handleAuthExpired);
+    window.addEventListener(BACKEND_DOWN_EVENT, handleBackendDown);
+    window.addEventListener(BACKEND_UP_EVENT, handleBackendUp);
+
+    return () => {
+      window.removeEventListener(AUTH_EXPIRED_EVENT, handleAuthExpired);
+      window.removeEventListener(BACKEND_DOWN_EVENT, handleBackendDown);
+      window.removeEventListener(BACKEND_UP_EVENT, handleBackendUp);
+    };
+  }, []);
 
   const refreshUser = async () => {
     if (!token) return;
@@ -378,6 +434,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         logout,
         logoutAll,
         refreshUser,
+        checkBackendAndUser,
       }}
     >
       {children}

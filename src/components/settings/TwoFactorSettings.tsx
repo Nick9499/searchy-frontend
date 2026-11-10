@@ -27,6 +27,7 @@ import {
   Loader2,
   Lock,
   Download,
+  CornerDownLeft,
 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -350,7 +351,10 @@ export const TwoFactorSettings: React.FC = () => {
                       <Loader2 className="h-3.5 w-3.5 animate-spin" /> Verifying...
                     </>
                   ) : (
-                    'Confirm & Activate'
+                    <>
+                      <span>Confirm & Activate</span>
+                      <CornerDownLeft className="h-3 w-3 opacity-70" />
+                    </>
                   )}
                 </Button>
               </DialogFooter>
@@ -494,7 +498,10 @@ export const TwoFactorSettings: React.FC = () => {
                     <Loader2 className="h-3.5 w-3.5 animate-spin" /> Disabling...
                   </>
                 ) : (
-                  'Disable 2FA'
+                  <>
+                    <span>Disable 2FA</span>
+                    <CornerDownLeft className="h-3 w-3 opacity-70" />
+                  </>
                 )}
               </Button>
             </DialogFooter>

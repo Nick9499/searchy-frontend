@@ -2,11 +2,11 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "http://searchy-api.duckdns.org/api/:path*"
+      "destination": "https://searchy-api.duckdns.org/api/:path*"
     },
     {
       "source": "/health",
-      "destination": "http://searchy-api.duckdns.org/health"
+      "destination": "https://searchy-api.duckdns.org/health"
     },
     {
       "source": "/(.*)",
