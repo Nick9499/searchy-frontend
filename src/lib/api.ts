@@ -10,6 +10,13 @@ import type {
   TrashResponse,
   RemoteFileItem,
   CloudImportResponse,
+  OrganizationDetails,
+  OrganizationWithDetails,
+  CreateOrgPayload,
+  UpdateOrgSettingsPayload,
+  AssignUserOrgPayload,
+  OrgSettingsData,
+  OrganizationMember,
 } from '@/types';
 import {
   http,
@@ -301,6 +308,59 @@ export const integrationApi = {
       `/api/integrations/${provider}/import`,
       data
     );
+    return res.data;
+  },
+};
+
+export const organizationApi = {
+  // GET /api/admin/organizations
+  listOrganizations: async () => {
+    const res = await api.get<{ organizations: OrganizationDetails[] }>(
+      '/api/admin/organizations'
+    );
+    return res.data.organizations;
+  },
+
+  // GET /api/admin/organizations/:orgId
+  getOrganization: async (orgId: string) => {
+    const res = await api.get<{ organization: OrganizationWithDetails }>(
+      `/api/admin/organizations/${orgId}`
+    );
+    return res.data.organization;
+  },
+
+  // POST /api/admin/organizations
+  createOrganization: async (data: CreateOrgPayload) => {
+    const res = await api.post<{
+      message: string;
+      organizations: OrganizationWithDetails;
+    }>('/api/admin/organizations', data);
+    return res.data;
+  },
+
+  // PATCH /api/admin/organizations/:orgId/settings
+  updateSettings: async (orgId: string, data: UpdateOrgSettingsPayload) => {
+    const res = await api.patch<{
+      message: string;
+      settings: OrgSettingsData;
+    }>(`/api/admin/organizations/${orgId}/settings`, data);
+    return res.data;
+  },
+
+  // DELETE /api/admin/organizations/:orgId
+  deleteOrganization: async (orgId: string) => {
+    const res = await api.delete<{ message: string }>(
+      `/api/admin/organizations/${orgId}`
+    );
+    return res.data;
+  },
+
+  // POST /api/admin/organizations/:orgId/users
+  assignUser: async (orgId: string, data: AssignUserOrgPayload) => {
+    const res = await api.post<{
+      message: string;
+      user: OrganizationMember;
+    }>(`/api/admin/organizations/${orgId}/users`, data);
     return res.data;
   },
 };

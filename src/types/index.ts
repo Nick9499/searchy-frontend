@@ -1,9 +1,13 @@
 export type OtpPurpose = 'VERIFY_EMAIL' | 'RESET_PASSWORD' | 'LOGIN_VERIFICATION';
 
+export type UserRole = 'super_admin' | 'org_admin' | 'member';
+
 export interface User {
   id: string;
   name: string;
   email: string;
+  role?: UserRole;
+  orgId?: string;
   createdAt?: string;
   isVerified?: boolean;
   twoFactorEnabled?: boolean;
@@ -93,4 +97,54 @@ export interface CloudImportPayload {
 export interface CloudImportResponse {
   message: string;
   jobId: string;
+}
+
+export interface OrgSettingsData {
+  id: string;
+  orgId: string;
+  googleDriveEnabled: boolean;
+  createdAt: string | null;
+  updatedAt: string | null;
+}
+
+export interface OrganizationDetails {
+  id: string;
+  name: string;
+  slug: string;
+  createdAt: string;
+  updatedAt: string;
+  settings: OrgSettingsData | null;
+  memberCount: number;
+}
+
+export interface OrganizationMember {
+  id: string;
+  name: string;
+  email: string;
+  role: UserRole;
+  createdAt: string;
+}
+
+export interface OrganizationWithDetails {
+  id: string;
+  name: string;
+  slug: string;
+  createdAt: string;
+  updatedAt: string;
+  settings: OrgSettingsData | null;
+  users: OrganizationMember[];
+}
+
+export interface CreateOrgPayload {
+  name: string;
+  slug: string;
+}
+
+export interface UpdateOrgSettingsPayload {
+  googleDriveEnabled: boolean;
+}
+
+export interface AssignUserOrgPayload {
+  userId: string;
+  role?: UserRole;
 }

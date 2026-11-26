@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import {
   authApi,
+  integrationApi,
   getStoredToken,
   setStoredToken,
   removeStoredToken,
@@ -29,6 +30,9 @@ interface AuthContextType {
   isLoading: boolean;
   isAuthenticated: boolean;
   isBackendConnected: boolean;
+  isGoogleDriveEnabled: boolean;
+  setIsGoogleDriveEnabled: (enabled: boolean) => void;
+  refreshFeatures: () => Promise<void>;
   pendingOtp: PendingOtpState | null;
   setPendingOtp: (val: PendingOtpState | null) => void;
   pending2FA: Pending2FAState | null;
@@ -56,8 +60,38 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [token, setToken] = useState<string | null>(getStoredToken());
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isBackendConnected, setIsBackendConnected] = useState<boolean>(false);
+  const [isGoogleDriveEnabled, setIsGoogleDriveEnabled] = useState<boolean>(false);
   const [pendingOtp, setPendingOtp] = useState<PendingOtpState | null>(null);
   const [pending2FA, setPending2FA] = useState<Pending2FAState | null>(null);
+
+  const refreshFeatures = useCallback(async () => {
+    try {
+      await integrationApi.getRemoteFiles('google');
+      setIsGoogleDriveEnabled(true);
+    } catch (err: any) {
+      const errMsg = extractErrorMessage(err);
+      const status = err?.response?.status || err?.status;
+      if (
+        status === 403 ||
+        errMsg.toLowerCase().includes('disabled for your organization')
+      ) {
+        setIsGoogleDriveEnabled(false);
+      } else if (status === 400 || status === 401 || status === 404) {
+        // Feature is enabled for the org, user just hasn't connected or token expired
+        setIsGoogleDriveEnabled(true);
+      } else {
+        setIsGoogleDriveEnabled(false);
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    if (user && isBackendConnected) {
+      refreshFeatures();
+    } else {
+      setIsGoogleDriveEnabled(false);
+    }
+  }, [user?.id, user?.orgId, isBackendConnected, refreshFeatures]);
 
   const checkBackendAndUser = useCallback(async () => {
     setIsLoading(true);
@@ -417,6 +451,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isLoading,
         isAuthenticated: !!user,
         isBackendConnected,
+        isGoogleDriveEnabled,
+        setIsGoogleDriveEnabled,
+        refreshFeatures,
         pendingOtp,
         setPendingOtp,
         pending2FA,

@@ -57,6 +57,7 @@ export const GoogleDriveImportDialog: React.FC<GoogleDriveImportDialogProps> = (
   // Connection state
   const [isConnected, setIsConnected] = useState<boolean | null>(null);
   const [isConnectionExpired, setIsConnectionExpired] = useState(false);
+  const [isOrgDisabled, setIsOrgDisabled] = useState(false);
   const [connectionError, setConnectionError] = useState<string | null>(null);
   const [isCheckingConnection, setIsCheckingConnection] = useState(false);
   const [isAuthorizing, setIsAuthorizing] = useState(false);
@@ -98,10 +99,15 @@ export const GoogleDriveImportDialog: React.FC<GoogleDriveImportDialogProps> = (
         setItems(data.items || []);
         setIsConnected(true);
         setIsConnectionExpired(false);
+        setIsOrgDisabled(false);
         setConnectionError(null);
       } catch (err: any) {
         const errMsg = extractErrorMessage(err);
         const status = err?.response?.status || err?.status;
+
+        const isOrgBlocked =
+          status === 403 ||
+          errMsg.toLowerCase().includes('disabled for your organization');
 
         const isExpired =
           status === 401 ||
@@ -114,8 +120,17 @@ export const GoogleDriveImportDialog: React.FC<GoogleDriveImportDialogProps> = (
           status === 404 ||
           errMsg.toLowerCase().includes('not connected');
 
-        if (isExpired) {
+        if (isOrgBlocked) {
           setIsConnected(false);
+          setIsOrgDisabled(true);
+          setIsConnectionExpired(false);
+          setConnectionError(
+            errMsg ||
+              'Google Drive integration is disabled for your organization. Contact your administrator.'
+          );
+        } else if (isExpired) {
+          setIsConnected(false);
+          setIsOrgDisabled(false);
           setIsConnectionExpired(true);
           setConnectionError(
             errMsg ||
@@ -123,6 +138,7 @@ export const GoogleDriveImportDialog: React.FC<GoogleDriveImportDialogProps> = (
           );
         } else if (isNotConnected) {
           setIsConnected(false);
+          setIsOrgDisabled(false);
           setIsConnectionExpired(false);
           setConnectionError(null);
         } else {
@@ -439,7 +455,29 @@ export const GoogleDriveImportDialog: React.FC<GoogleDriveImportDialogProps> = (
                 <GoogleDriveIcon className="h-10 w-10" />
               </div>
 
-              {isConnectionExpired ? (
+              {isOrgDisabled ? (
+                <div className="space-y-3 w-full">
+                  <div className="flex items-start gap-2.5 p-3 rounded-lg border border-destructive/30 bg-destructive/10 text-destructive text-xs text-left">
+                    <AlertTriangle className="h-4 w-4 shrink-0 text-destructive mt-0.5" />
+                    <div>
+                      <p className="font-semibold text-foreground">Google Drive Integration Disabled</p>
+                      <p className="mt-0.5 text-muted-foreground">
+                        {connectionError ||
+                          'Google Drive integration is disabled for your organization. Contact your administrator.'}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="space-y-1">
+                    <h3 className="text-sm font-semibold text-foreground">
+                      Access Disabled
+                    </h3>
+                    <p className="text-xs text-muted-foreground leading-relaxed">
+                      Your organization administrator has disabled Google Drive file imports. Please request access from your organization administrator.
+                    </p>
+                  </div>
+                </div>
+              ) : isConnectionExpired ? (
                 <div className="space-y-3 w-full">
                   <div className="flex items-start gap-2.5 p-3 rounded-lg border border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400 text-xs text-left">
                     <AlertTriangle className="h-4 w-4 shrink-0 text-amber-500 mt-0.5" />
@@ -476,7 +514,7 @@ export const GoogleDriveImportDialog: React.FC<GoogleDriveImportDialogProps> = (
               <div className="flex items-center gap-2 pt-2">
                 <Button
                   onClick={handleConnectGoogleDrive}
-                  disabled={isAuthorizing}
+                  disabled={isAuthorizing || isOrgDisabled}
                   size="sm"
                   className="gap-2 text-xs"
                 >
@@ -484,6 +522,11 @@ export const GoogleDriveImportDialog: React.FC<GoogleDriveImportDialogProps> = (
                     <>
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
                       Connecting...
+                    </>
+                  ) : isOrgDisabled ? (
+                    <>
+                      <GoogleDriveIcon className="h-3.5 w-3.5 opacity-50" />
+                      Disabled by Admin
                     </>
                   ) : (
                     <>

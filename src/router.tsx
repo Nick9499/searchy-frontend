@@ -10,15 +10,36 @@ import { Navbar } from '@/components/dashboard/Navbar';
 import { DrivePage } from '@/pages/DrivePage';
 import { TrashPage } from '@/pages/TrashPage';
 import { SettingsPage } from '@/pages/SettingsPage';
+import { OrganizationsPage } from '@/pages/OrganizationsPage';
+import { OrganizationDetailPage } from '@/pages/OrganizationDetailPage';
 import { AuthCard } from '@/components/auth/AuthCard';
 import { BackendOfflineView } from '@/components/common/BackendOfflineView';
 import { Toaster } from 'sonner';
 import { Loader2, Moon, Sun } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
+const THEME_STORAGE_KEY = 'searchy-theme';
+
+function getInitialTheme(): 'light' | 'dark' {
+  try {
+    const saved = localStorage.getItem(THEME_STORAGE_KEY);
+    if (saved === 'light' || saved === 'dark') {
+      return saved;
+    }
+    if (typeof window !== 'undefined' && window.matchMedia) {
+      return window.matchMedia('(prefers-color-scheme: dark)').matches
+        ? 'dark'
+        : 'light';
+    }
+  } catch {
+    // Ignore storage access errors
+  }
+  return 'dark';
+}
+
 const RootComponent: React.FC = () => {
   const { user, isAuthenticated, isLoading, isBackendConnected } = useAuth();
-  const [theme, setTheme] = useState<'light' | 'dark'>('dark');
+  const [theme, setTheme] = useState<'light' | 'dark'>(getInitialTheme);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -26,6 +47,11 @@ const RootComponent: React.FC = () => {
       root.classList.add('dark');
     } else {
       root.classList.remove('dark');
+    }
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, theme);
+    } catch {
+      // Ignore storage access errors
     }
   }, [theme]);
 
@@ -109,7 +135,25 @@ const settingsRoute = createRoute({
   component: SettingsPage,
 });
 
-const routeTree = rootRoute.addChildren([indexRoute, trashRoute, settingsRoute]);
+const organizationsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/organizations',
+  component: OrganizationsPage,
+});
+
+const organizationDetailRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/organizations/$orgId',
+  component: OrganizationDetailPage,
+});
+
+const routeTree = rootRoute.addChildren([
+  indexRoute,
+  trashRoute,
+  settingsRoute,
+  organizationsRoute,
+  organizationDetailRoute,
+]);
 
 export const router = createRouter({ routeTree });
 

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { useAuth } from '@/context/AuthContext';
 import { folderApi, fileApi, extractErrorMessage } from '@/lib/api';
 import type { FolderItem, FileItem } from '@/types';
 import { formatBytes, formatDate } from '@/lib/formatters';
@@ -58,6 +59,8 @@ type DeleteTarget =
   | null;
 
 export const DrivePage: React.FC = () => {
+  const { isGoogleDriveEnabled } = useAuth();
+
   // Navigation & Location
   const [currentFolderId, setCurrentFolderId] = useState<string | null>(null);
   const [breadcrumbs, setBreadcrumbs] = useState<BreadcrumbItem[]>([
@@ -490,16 +493,18 @@ export const DrivePage: React.FC = () => {
 
             {/* Actions */}
             <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap sm:flex-nowrap">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setShowGoogleDriveModal(true)}
-                className="text-xs h-8 gap-1.5 flex-1 sm:flex-initial"
-                title="Import files or folders from Google Drive"
-              >
-                <GoogleDriveIcon className="h-3.5 w-3.5 shrink-0" />
-                <span>Google Drive</span>
-              </Button>
+              {isGoogleDriveEnabled && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setShowGoogleDriveModal(true)}
+                  className="text-xs h-8 gap-1.5 flex-1 sm:flex-initial"
+                  title="Import files or folders from Google Drive"
+                >
+                  <GoogleDriveIcon className="h-3.5 w-3.5 shrink-0" />
+                  <span>Google Drive</span>
+                </Button>
+              )}
 
               <Button
                 variant="outline"
@@ -577,7 +582,9 @@ export const DrivePage: React.FC = () => {
               <Upload className="h-8 w-8 text-muted-foreground/40 mx-auto mb-2" />
               <p className="text-sm font-medium text-foreground">This folder is empty</p>
               <p className="text-xs text-muted-foreground mt-1 mb-4">
-                Drop files here, upload from your device, or import from Google Drive
+                {isGoogleDriveEnabled
+                  ? 'Drop files here, upload from your device, or import from Google Drive'
+                  : 'Drop files here or upload from your device'}
               </p>
               <div className="flex items-center justify-center gap-2">
                 <Button
@@ -587,14 +594,16 @@ export const DrivePage: React.FC = () => {
                 >
                   <Upload className="h-3.5 w-3.5" /> Upload File
                 </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setShowGoogleDriveModal(true)}
-                  className="text-xs h-8 gap-1.5"
-                >
-                  <GoogleDriveIcon className="h-3.5 w-3.5" /> Google Drive
-                </Button>
+                {isGoogleDriveEnabled && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setShowGoogleDriveModal(true)}
+                    className="text-xs h-8 gap-1.5"
+                  >
+                    <GoogleDriveIcon className="h-3.5 w-3.5" /> Google Drive
+                  </Button>
+                )}
               </div>
             </div>
           ) : (
@@ -852,13 +861,15 @@ export const DrivePage: React.FC = () => {
       </Dialog>
 
       {/* Google Drive Import Dialog */}
-      <GoogleDriveImportDialog
-        open={showGoogleDriveModal}
-        onOpenChange={setShowGoogleDriveModal}
-        targetFolderId={currentFolderId}
-        targetFolderName={breadcrumbs[breadcrumbs.length - 1]?.name || 'Drive Root'}
-        onImportComplete={fetchCurrentContents}
-      />
+      {isGoogleDriveEnabled && (
+        <GoogleDriveImportDialog
+          open={showGoogleDriveModal}
+          onOpenChange={setShowGoogleDriveModal}
+          targetFolderId={currentFolderId}
+          targetFolderName={breadcrumbs[breadcrumbs.length - 1]?.name || 'Drive Root'}
+          onImportComplete={fetchCurrentContents}
+        />
+      )}
     </div>
   );
 };

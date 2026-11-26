@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Badge } from '@/components/ui/badge';
 import { ConfirmDeleteDialog } from '@/components/common/ConfirmDeleteDialog';
 import { GoogleDriveIcon } from '@/components/common/GoogleDriveIcon';
 import { GoogleDriveImportDialog } from '@/components/common/GoogleDriveImportDialog';
@@ -12,11 +13,11 @@ import { TwoFactorSettings } from '@/components/settings/TwoFactorSettings';
 import { SessionsSettings } from '@/components/settings/SessionsSettings';
 import { integrationApi, extractErrorMessage } from '@/lib/api';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { ChevronLeft, Loader2, Trash2, CornerDownLeft } from 'lucide-react';
+import { ChevronLeft, Loader2, Trash2, CornerDownLeft, Building2 } from 'lucide-react';
 import { toast } from 'sonner';
 
 export const SettingsPage: React.FC = () => {
-  const { user, updateProfile, deleteAccount } = useAuth();
+  const { user, updateProfile, deleteAccount, isGoogleDriveEnabled } = useAuth();
   const navigate = useNavigate();
 
   const [name, setName] = useState(user?.name || '');
@@ -27,7 +28,7 @@ export const SettingsPage: React.FC = () => {
 
   // Cloud integrations state
   const [driveStatus, setDriveStatus] = useState<
-    'checking' | 'connected' | 'not_connected' | 'expired'
+    'checking' | 'connected' | 'not_connected' | 'expired' | 'disabled'
   >('checking');
   const [showDriveModal, setShowDriveModal] = useState(false);
 
@@ -40,6 +41,11 @@ export const SettingsPage: React.FC = () => {
         const errMsg = extractErrorMessage(err);
         const status = err?.response?.status || err?.status;
         if (
+          status === 403 ||
+          errMsg.toLowerCase().includes('disabled for your organization')
+        ) {
+          setDriveStatus('disabled');
+        } else if (
           status === 401 ||
           errMsg.toLowerCase().includes('expired') ||
           errMsg.toLowerCase().includes('revoked') ||
@@ -59,8 +65,10 @@ export const SettingsPage: React.FC = () => {
   }, []);
 
   React.useEffect(() => {
-    checkDriveStatus();
-  }, [checkDriveStatus]);
+    if (isGoogleDriveEnabled) {
+      checkDriveStatus();
+    }
+  }, [checkDriveStatus, isGoogleDriveEnabled]);
 
   React.useEffect(() => {
     if (user) {
@@ -151,7 +159,17 @@ export const SettingsPage: React.FC = () => {
             </AvatarFallback>
           </Avatar>
           <div className="min-w-0 flex-1">
-            <CardTitle className="text-sm font-semibold truncate">{user.name}</CardTitle>
+            <div className="flex items-center gap-2">
+              <CardTitle className="text-sm font-semibold truncate">{user.name}</CardTitle>
+              {user.role && (
+                <Badge
+                  variant={user.role === 'super_admin' ? 'default' : user.role === 'org_admin' ? 'secondary' : 'outline'}
+                  className="text-[10px] px-1.5 py-0 h-4 uppercase font-semibold tracking-wider"
+                >
+                  {user.role.replace('_', ' ')}
+                </Badge>
+              )}
+            </div>
             <CardDescription className="text-xs">
               Member since {formattedDate}
             </CardDescription>
@@ -208,66 +226,104 @@ export const SettingsPage: React.FC = () => {
         </CardContent>
       </Card>
 
-      {/* Cloud Integrations Card */}
-      <Card className="shadow-none">
-        <CardHeader className="pb-3 pt-5 px-5">
-          <CardTitle className="text-sm font-semibold">
-            Cloud Integrations
-          </CardTitle>
-          <CardDescription className="text-xs">
-            Connect third-party cloud storage accounts to import files into Searchy.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="px-5 pb-5">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-lg border bg-muted/20">
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="p-2 rounded-md bg-background border shrink-0">
-                <GoogleDriveIcon className="h-5 w-5" />
-              </div>
-              <div className="min-w-0">
-                <p className="text-xs font-medium text-foreground">Google Drive</p>
-                <div className="flex items-center gap-1.5 mt-0.5">
-                  <span
-                    className={`h-1.5 w-1.5 rounded-full ${
-                      driveStatus === 'connected'
-                        ? 'bg-emerald-500'
+      {/* Cloud Integrations Card - only shown if Google Drive is enabled for the organization */}
+      {isGoogleDriveEnabled && driveStatus !== 'disabled' && (
+        <Card className="shadow-none">
+          <CardHeader className="pb-3 pt-5 px-5">
+            <CardTitle className="text-sm font-semibold">
+              Cloud Integrations
+            </CardTitle>
+            <CardDescription className="text-xs">
+              Connect third-party cloud storage accounts to import files into Searchy.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="px-5 pb-5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-lg border bg-muted/20">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="p-2 rounded-md bg-background border shrink-0">
+                  <GoogleDriveIcon className="h-5 w-5" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-xs font-medium text-foreground">Google Drive</p>
+                  <div className="flex items-center gap-1.5 mt-0.5">
+                    <span
+                      className={`h-1.5 w-1.5 rounded-full ${
+                        driveStatus === 'connected'
+                          ? 'bg-emerald-500'
+                          : driveStatus === 'expired'
+                          ? 'bg-amber-500'
+                          : driveStatus === 'not_connected'
+                          ? 'bg-muted-foreground/60'
+                          : 'bg-amber-500 animate-pulse'
+                      }`}
+                    />
+                    <span className="text-[11px] text-muted-foreground">
+                      {driveStatus === 'connected'
+                        ? 'Connected'
                         : driveStatus === 'expired'
-                        ? 'bg-amber-500'
+                        ? 'Connection expired / revoked'
                         : driveStatus === 'not_connected'
-                        ? 'bg-muted-foreground/60'
-                        : 'bg-amber-500 animate-pulse'
-                    }`}
-                  />
-                  <span className="text-[11px] text-muted-foreground">
-                    {driveStatus === 'connected'
-                      ? 'Connected'
-                      : driveStatus === 'expired'
-                      ? 'Connection expired / revoked'
-                      : driveStatus === 'not_connected'
-                      ? 'Not connected'
-                      : 'Checking status...'}
-                  </span>
+                        ? 'Not connected'
+                        : 'Checking status...'}
+                    </span>
+                  </div>
                 </div>
               </div>
-            </div>
 
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => setShowDriveModal(true)}
-              className="text-xs h-8 gap-1.5 w-full sm:w-auto shrink-0"
-            >
-              <GoogleDriveIcon className="h-3.5 w-3.5" />
-              {driveStatus === 'connected'
-                ? 'Browse & Import'
-                : driveStatus === 'expired'
-                ? 'Reconnect'
-                : 'Connect'}
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setShowDriveModal(true)}
+                className="text-xs h-8 gap-1.5 w-full sm:w-auto shrink-0"
+              >
+                <GoogleDriveIcon className="h-3.5 w-3.5" />
+                {driveStatus === 'connected'
+                  ? 'Browse & Import'
+                  : driveStatus === 'expired'
+                  ? 'Reconnect'
+                  : 'Connect'}
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Super Admin Organizations Card */}
+      {user.role === 'super_admin' && (
+        <Card className="shadow-none border-primary/20 bg-primary/[0.02]">
+          <CardHeader className="pb-3 pt-5 px-5">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Building2 className="h-4 w-4 text-primary" />
+                <CardTitle className="text-sm font-semibold">
+                  Organization Administration
+                </CardTitle>
+              </div>
+              <Badge variant="default" className="text-[10px] font-semibold">Super Admin</Badge>
+            </div>
+            <CardDescription className="text-xs">
+              Manage multi-tenant organizations, member assignments, and integration feature flags.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="px-5 pb-5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <p className="text-xs text-muted-foreground">
+                Configure organizations, toggle Google Drive availability per organization, and manage members.
+              </p>
+              <Button
+                type="button"
+                size="sm"
+                onClick={() => navigate({ to: '/organizations' })}
+                className="text-xs gap-1.5 w-full sm:w-auto shrink-0"
+              >
+                <Building2 className="h-3.5 w-3.5" />
+                Manage Organizations
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Two-Factor Authentication Card */}
       <TwoFactorSettings />
@@ -319,16 +375,18 @@ export const SettingsPage: React.FC = () => {
       />
 
       {/* Google Drive Import Dialog */}
-      <GoogleDriveImportDialog
-        open={showDriveModal}
-        onOpenChange={(open) => {
-          setShowDriveModal(open);
-          if (!open) {
-            checkDriveStatus();
-          }
-        }}
-        targetFolderName="Drive"
-      />
+      {isGoogleDriveEnabled && (
+        <GoogleDriveImportDialog
+          open={showDriveModal}
+          onOpenChange={(open) => {
+            setShowDriveModal(open);
+            if (!open) {
+              checkDriveStatus();
+            }
+          }}
+          targetFolderName="Drive"
+        />
+      )}
     </div>
   );
 };

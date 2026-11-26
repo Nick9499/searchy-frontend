@@ -19,6 +19,7 @@ import {
   LogOut,
   Trash2,
   HardDrive,
+  Building2,
 } from 'lucide-react';
 
 interface NavbarProps {
@@ -72,6 +73,17 @@ export const Navbar: React.FC<NavbarProps> = ({
               <Trash2 className="h-3.5 w-3.5" />
               <span>Trash</span>
             </Link>
+
+            {user?.role === 'super_admin' && (
+              <Link
+                to="/organizations"
+                className="px-2.5 py-1 rounded-md text-muted-foreground hover:text-foreground transition-colors inline-flex items-center gap-1.5"
+                activeProps={{ className: 'text-foreground font-medium bg-muted/50' }}
+              >
+                <Building2 className="h-3.5 w-3.5" />
+                <span>Organizations</span>
+              </Link>
+            )}
           </nav>
         </div>
 
@@ -136,6 +148,15 @@ export const Navbar: React.FC<NavbarProps> = ({
                   <Settings className="h-3.5 w-3.5 text-muted-foreground" />
                   <span>Settings</span>
                 </DropdownMenuItem>
+                {user?.role === 'super_admin' && (
+                  <DropdownMenuItem
+                    onClick={() => navigate({ to: '/organizations' })}
+                    className="cursor-pointer text-xs flex items-center gap-2"
+                  >
+                    <Building2 className="h-3.5 w-3.5 text-muted-foreground" />
+                    <span>Organizations</span>
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
                   onClick={logout}
