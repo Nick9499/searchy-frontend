@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { authApi, extractErrorMessage } from '@/lib/api';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { PasswordInput } from '@/components/ui/password-input';
 import { Label } from '@/components/ui/label';
 import { OtpInput } from '@/components/ui/otp-input';
 import {
@@ -444,9 +444,8 @@ export const TwoFactorSettings: React.FC = () => {
               <Label htmlFor="disable-password" className="text-xs">
                 Account Password
               </Label>
-              <Input
+              <PasswordInput
                 id="disable-password"
-                type="password"
                 placeholder="••••••••"
                 value={disablePassword}
                 onChange={(e) => setDisablePassword(e.target.value)}

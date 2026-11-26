@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { PasswordInput } from '@/components/ui/password-input';
 import { Label } from '@/components/ui/label';
 import { OtpInput } from '@/components/ui/otp-input';
 import { Loader2 } from 'lucide-react';
@@ -96,9 +96,8 @@ export const OtpVerificationForm: React.FC = () => {
           <div className="space-y-2 pt-1">
             <div className="space-y-1">
               <Label htmlFor="newPassword" className="text-xs">New Password</Label>
-              <Input
+              <PasswordInput
                 id="newPassword"
-                type="password"
                 placeholder="Min 8 characters"
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
@@ -107,9 +106,8 @@ export const OtpVerificationForm: React.FC = () => {
             </div>
             <div className="space-y-1">
               <Label htmlFor="confirmPassword" className="text-xs">Confirm Password</Label>
-              <Input
+              <PasswordInput
                 id="confirmPassword"
-                type="password"
                 placeholder="Repeat password"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
