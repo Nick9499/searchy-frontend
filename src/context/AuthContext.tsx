@@ -335,19 +335,23 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const googleSignIn = async (idToken: string): Promise<boolean> => {
     try {
       const res = await authApi.googleSignIn({ idToken });
+
+      // Two-Factor Authentication required (200 with requires2FA: true)
+      if (res.requires2FA && res.tempToken) {
+        setPending2FA({ tempToken: res.tempToken });
+        toast.info(res.message || 'Please provide your 2FA verification code');
+        return false;
+      }
+
       if (res.token) {
         setStoredToken(res.token);
         setToken(res.token);
       } else {
         setToken('cookie-session');
       }
-      if (res.user) {
-        setUser(res.user);
-      } else {
-        const userData = await authApi.getMe();
-        setUser(userData);
-      }
-      toast.success(`Welcome, ${res.user?.name || 'User'}!`);
+      const userData = await authApi.getMe();
+      setUser(userData);
+      toast.success(`Welcome, ${userData.name || 'User'}!`);
       return true;
     } catch (err) {
       toast.error(extractErrorMessage(err));
