@@ -51,46 +51,81 @@ export {
 // Re-export `api` as alias to `http` for full backward compatibility across the app
 export const api = http;
 
+export interface HandshakeResponse {
+  nonce: string;
+  requiresCaptcha: boolean;
+}
+
 export interface ApiResponse<T = any> {
   data?: T;
   message?: string;
   token?: string;
   tempToken?: string;
   requires2FA?: boolean;
+  requiresCaptcha?: boolean;
   userId?: string;
   requiresVerification?: boolean;
   user?: User;
 }
 
+const postWithBotProtection = async <T = ApiResponse>(
+  endpoint: string,
+  body: any,
+  captchaToken?: string
+): Promise<T> => {
+  const handshakeRes = await api.get<HandshakeResponse>('/api/users/handshake');
+  const headers: Record<string, string> = {
+    'x-handshake-nonce': handshakeRes.data.nonce,
+  };
+  if (captchaToken) {
+    headers['x-captcha-token'] = captchaToken;
+  }
+  const res = await api.post<T>(endpoint, body, { headers });
+  return res.data;
+};
+
 export const authApi = {
-  // POST /api/users/signup
-  signup: async (data: { name: string; email: string; password: string }) => {
-    const res = await api.post<ApiResponse>('/api/users/signup', data);
+  // GET /api/users/handshake
+  getHandshake: async () => {
+    const res = await api.get<HandshakeResponse>('/api/users/handshake');
     return res.data;
+  },
+
+  // POST /api/users/signup
+  signup: async (
+    data: { name: string; email: string; password: string },
+    captchaToken?: string
+  ) => {
+    return postWithBotProtection<ApiResponse>('/api/users/signup', data, captchaToken);
   },
 
   // POST /api/users/login
-  login: async (data: { email: string; password: string }) => {
-    const res = await api.post<ApiResponse>('/api/users/login', data);
-    return res.data;
+  login: async (
+    data: { email: string; password: string },
+    captchaToken?: string
+  ) => {
+    return postWithBotProtection<ApiResponse>('/api/users/login', data, captchaToken);
   },
 
   // POST /api/users/verify-otp
-  verifyOtp: async (data: { email: string; code: string; purpose: OtpPurpose }) => {
-    const res = await api.post<ApiResponse>('/api/users/verify-otp', data);
-    return res.data;
+  verifyOtp: async (
+    data: { email: string; code: string; purpose: OtpPurpose },
+    captchaToken?: string
+  ) => {
+    return postWithBotProtection<ApiResponse>('/api/users/verify-otp', data, captchaToken);
   },
 
   // POST /api/users/resend-otp
-  resendOtp: async (data: { email: string; purpose: OtpPurpose }) => {
-    const res = await api.post<ApiResponse>('/api/users/resend-otp', data);
-    return res.data;
+  resendOtp: async (
+    data: { email: string; purpose: OtpPurpose },
+    captchaToken?: string
+  ) => {
+    return postWithBotProtection<ApiResponse>('/api/users/resend-otp', data, captchaToken);
   },
 
   // POST /api/users/forgot-password
-  forgotPassword: async (data: { email: string }) => {
-    const res = await api.post<ApiResponse>('/api/users/forgot-password', data);
-    return res.data;
+  forgotPassword: async (data: { email: string }, captchaToken?: string) => {
+    return postWithBotProtection<ApiResponse>('/api/users/forgot-password', data, captchaToken);
   },
 
   // POST /api/users/reset-password

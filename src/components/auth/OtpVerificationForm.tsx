@@ -4,11 +4,22 @@ import { Button } from '@/components/ui/button';
 import { PasswordInput } from '@/components/ui/password-input';
 import { Label } from '@/components/ui/label';
 import { OtpInput } from '@/components/ui/otp-input';
+import { TurnstileWidget } from './TurnstileWidget';
 import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 
 export const OtpVerificationForm: React.FC = () => {
-  const { pendingOtp, setPendingOtp, verifyOtp, resendOtp, resetPassword } = useAuth();
+  const {
+    pendingOtp,
+    setPendingOtp,
+    verifyOtp,
+    resendOtp,
+    resetPassword,
+    requiresCaptcha,
+    captchaToken,
+    setCaptchaToken,
+    captchaResetKey,
+  } = useAuth();
   const [code, setCode] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -117,11 +128,19 @@ export const OtpVerificationForm: React.FC = () => {
           </div>
         )}
 
+        {requiresCaptcha && (
+          <TurnstileWidget
+            onVerify={setCaptchaToken}
+            onExpire={() => setCaptchaToken(null)}
+            resetKey={captchaResetKey}
+          />
+        )}
+
         <Button
           type="submit"
           className="w-full text-xs font-medium"
           size="sm"
-          disabled={code.length !== 6 || isSubmitting}
+          disabled={code.length !== 6 || isSubmitting || (requiresCaptcha && !captchaToken)}
         >
           {isSubmitting ? (
             <span className="flex items-center gap-2">

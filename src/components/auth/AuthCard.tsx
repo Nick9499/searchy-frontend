@@ -9,6 +9,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { SearchyLogo } from '@/components/common/SearchyLogo';
 import { OtpVerificationForm } from './OtpVerificationForm';
 import { TwoFactorLoginForm } from './TwoFactorLoginForm';
+import { TurnstileWidget } from './TurnstileWidget';
 import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -20,6 +21,11 @@ export const AuthCard: React.FC = () => {
     googleSignIn,
     pendingOtp,
     pending2FA,
+    requiresCaptcha,
+    captchaToken,
+    setCaptchaToken,
+    captchaResetKey,
+    resetCaptcha,
   } = useAuth();
 
   const [activeTab, setActiveTab] = useState<'login' | 'signup'>('login');
@@ -178,11 +184,19 @@ export const AuthCard: React.FC = () => {
                 />
               </div>
 
+              {requiresCaptcha && (
+                <TurnstileWidget
+                  onVerify={setCaptchaToken}
+                  onExpire={() => setCaptchaToken(null)}
+                  resetKey={captchaResetKey}
+                />
+              )}
+
               <Button
                 type="submit"
                 className="w-full text-xs font-medium"
                 size="sm"
-                disabled={isSubmittingForgot}
+                disabled={isSubmittingForgot || (requiresCaptcha && !captchaToken)}
               >
                 {isSubmittingForgot ? (
                   <span className="flex items-center gap-2">
@@ -207,7 +221,10 @@ export const AuthCard: React.FC = () => {
             <>
               <Tabs
                 value={activeTab}
-                onValueChange={(val) => setActiveTab(val as 'login' | 'signup')}
+                onValueChange={(val) => {
+                  setActiveTab(val as 'login' | 'signup');
+                  resetCaptcha();
+                }}
                 className="w-full"
               >
                 <TabsList className="grid w-full grid-cols-2 mb-4 h-8">
@@ -261,11 +278,19 @@ export const AuthCard: React.FC = () => {
                       />
                     </div>
 
+                    {requiresCaptcha && (
+                      <TurnstileWidget
+                        onVerify={setCaptchaToken}
+                        onExpire={() => setCaptchaToken(null)}
+                        resetKey={captchaResetKey}
+                      />
+                    )}
+
                     <Button
                       type="submit"
                       className="w-full text-xs font-medium mt-1"
                       size="sm"
-                      disabled={isLoggingIn}
+                      disabled={isLoggingIn || (requiresCaptcha && !captchaToken)}
                     >
                       {isLoggingIn ? (
                         <span className="flex items-center gap-2">
@@ -324,11 +349,19 @@ export const AuthCard: React.FC = () => {
                       />
                     </div>
 
+                    {requiresCaptcha && (
+                      <TurnstileWidget
+                        onVerify={setCaptchaToken}
+                        onExpire={() => setCaptchaToken(null)}
+                        resetKey={captchaResetKey}
+                      />
+                    )}
+
                     <Button
                       type="submit"
                       className="w-full text-xs font-medium mt-1"
                       size="sm"
-                      disabled={isSigningUp}
+                      disabled={isSigningUp || (requiresCaptcha && !captchaToken)}
                     >
                       {isSigningUp ? (
                         <span className="flex items-center gap-2">

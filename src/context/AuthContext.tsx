@@ -33,6 +33,12 @@ interface AuthContextType {
   isGoogleDriveEnabled: boolean;
   setIsGoogleDriveEnabled: (enabled: boolean) => void;
   refreshFeatures: () => Promise<void>;
+  requiresCaptcha: boolean;
+  captchaToken: string | null;
+  setCaptchaToken: (token: string | null) => void;
+  captchaResetKey: number;
+  resetCaptcha: () => void;
+  checkHandshake: () => Promise<void>;
   pendingOtp: PendingOtpState | null;
   setPendingOtp: (val: PendingOtpState | null) => void;
   pending2FA: Pending2FAState | null;
@@ -61,8 +67,36 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isBackendConnected, setIsBackendConnected] = useState<boolean>(false);
   const [isGoogleDriveEnabled, setIsGoogleDriveEnabled] = useState<boolean>(false);
+  const [requiresCaptcha, setRequiresCaptcha] = useState<boolean>(false);
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [captchaResetKey, setCaptchaResetKey] = useState<number>(0);
   const [pendingOtp, setPendingOtp] = useState<PendingOtpState | null>(null);
   const [pending2FA, setPending2FA] = useState<Pending2FAState | null>(null);
+
+  const resetCaptcha = useCallback(() => {
+    setCaptchaToken(null);
+    setCaptchaResetKey((k) => k + 1);
+  }, []);
+
+  const checkHandshake = useCallback(async () => {
+    try {
+      const res = await authApi.getHandshake();
+      setRequiresCaptcha(Boolean(res.requiresCaptcha));
+    } catch {
+      // Ignore handshake probe errors on mount; protected requests will still handle 403
+    }
+  }, []);
+
+  const handleAuthError = useCallback(
+    (err: any) => {
+      if (err?.response?.status === 403 && err?.response?.data?.requiresCaptcha) {
+        setRequiresCaptcha(true);
+        resetCaptcha();
+      }
+      toast.error(extractErrorMessage(err));
+    },
+    [resetCaptcha]
+  );
 
   const refreshFeatures = useCallback(async () => {
     try {
@@ -90,8 +124,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       refreshFeatures();
     } else {
       setIsGoogleDriveEnabled(false);
+      if (isBackendConnected && !user && !isLoading) {
+        checkHandshake();
+      }
     }
-  }, [user?.id, user?.orgId, isBackendConnected, refreshFeatures]);
+  }, [user?.id, user?.orgId, isBackendConnected, isLoading, refreshFeatures, checkHandshake]);
 
   const checkBackendAndUser = useCallback(async () => {
     setIsLoading(true);
@@ -183,7 +220,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const login = async (email: string, password: string): Promise<boolean> => {
     try {
-      const res = await authApi.login({ email, password });
+      const res = await authApi.login({ email, password }, captchaToken || undefined);
+      resetCaptcha();
 
       // Case 1: Periodic verification required (200 with message, no token)
       if (res.message && res.message.includes('Periodic verification required')) {
@@ -211,15 +249,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       } else {
         setToken('cookie-session');
       }
+      setRequiresCaptcha(false);
       const userData = await authApi.getMe();
       setUser(userData);
       toast.success(`Welcome back, ${userData.name}!`);
       return true;
-
-      return false;
     } catch (err: any) {
       // Case 3: Account not verified (403 requiresVerification)
       if (err.response?.status === 403 && err.response?.data?.requiresVerification) {
+        resetCaptcha();
         setPendingOtp({
           email,
           purpose: 'VERIFY_EMAIL',
@@ -229,14 +267,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         toast.warning('Account not verified. Please enter the OTP sent to your email.');
         return false;
       }
-      toast.error(extractErrorMessage(err));
+      handleAuthError(err);
       return false;
     }
   };
 
   const signup = async (name: string, email: string, password: string): Promise<boolean> => {
     try {
-      const res = await authApi.signup({ name, email, password });
+      const res = await authApi.signup(
+        { name, email, password },
+        captchaToken || undefined
+      );
+      resetCaptcha();
       toast.success(res.message || 'Account created! Please verify your email.');
       setPendingOtp({
         email,
@@ -246,7 +288,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       });
       return true;
     } catch (err) {
-      toast.error(extractErrorMessage(err));
+      handleAuthError(err);
       return false;
     }
   };
@@ -258,11 +300,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
 
     try {
-      const res = await authApi.verifyOtp({
-        email: pendingOtp.email,
-        code,
-        purpose: pendingOtp.purpose,
-      });
+      const res = await authApi.verifyOtp(
+        {
+          email: pendingOtp.email,
+          code,
+          purpose: pendingOtp.purpose,
+        },
+        captchaToken || undefined
+      );
+      resetCaptcha();
+      setRequiresCaptcha(false);
 
       toast.success(res.message || 'Verification successful!');
 
@@ -278,7 +325,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setPendingOtp(null);
       return true;
     } catch (err) {
-      toast.error(extractErrorMessage(err));
+      handleAuthError(err);
       return false;
     }
   };
@@ -286,21 +333,26 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const resendOtp = async (): Promise<boolean> => {
     if (!pendingOtp) return false;
     try {
-      const res = await authApi.resendOtp({
-        email: pendingOtp.email,
-        purpose: pendingOtp.purpose,
-      });
+      const res = await authApi.resendOtp(
+        {
+          email: pendingOtp.email,
+          purpose: pendingOtp.purpose,
+        },
+        captchaToken || undefined
+      );
+      resetCaptcha();
       toast.success(res.message || 'Verification code resent!');
       return true;
     } catch (err) {
-      toast.error(extractErrorMessage(err));
+      handleAuthError(err);
       return false;
     }
   };
 
   const forgotPassword = async (email: string): Promise<boolean> => {
     try {
-      const res = await authApi.forgotPassword({ email });
+      const res = await authApi.forgotPassword({ email }, captchaToken || undefined);
+      resetCaptcha();
       toast.success(res.message || 'Password reset code sent!');
       setPendingOtp({
         email,
@@ -310,7 +362,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       });
       return true;
     } catch (err) {
-      toast.error(extractErrorMessage(err));
+      handleAuthError(err);
       return false;
     }
   };
@@ -458,6 +510,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isGoogleDriveEnabled,
         setIsGoogleDriveEnabled,
         refreshFeatures,
+        requiresCaptcha,
+        captchaToken,
+        setCaptchaToken,
+        captchaResetKey,
+        resetCaptcha,
+        checkHandshake,
         pendingOtp,
         setPendingOtp,
         pending2FA,
