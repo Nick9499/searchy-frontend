@@ -20,6 +20,7 @@ import {
   Trash2,
   HardDrive,
   Building2,
+  Sparkles,
 } from 'lucide-react';
 
 interface NavbarProps {
@@ -63,6 +64,15 @@ export const Navbar: React.FC<NavbarProps> = ({
             >
               <HardDrive className="h-3.5 w-3.5" />
               <span>Drive</span>
+            </Link>
+
+            <Link
+              to="/chat"
+              className="px-2.5 py-1 rounded-md text-muted-foreground hover:text-foreground transition-colors inline-flex items-center gap-1.5"
+              activeProps={{ className: 'text-foreground font-medium bg-muted/50' }}
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              <span>AI Chat</span>
             </Link>
 
             <Link
@@ -134,6 +144,13 @@ export const Navbar: React.FC<NavbarProps> = ({
                   </div>
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  onClick={() => navigate({ to: '/chat' })}
+                  className="cursor-pointer text-xs flex items-center gap-2"
+                >
+                  <Sparkles className="h-3.5 w-3.5 text-muted-foreground" />
+                  <span>AI Chat</span>
+                </DropdownMenuItem>
                 <DropdownMenuItem
                   onClick={() => navigate({ to: '/trash' })}
                   className="cursor-pointer text-xs flex items-center gap-2"

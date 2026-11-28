@@ -12,6 +12,7 @@ import { TrashPage } from '@/pages/TrashPage';
 import { SettingsPage } from '@/pages/SettingsPage';
 import { OrganizationsPage } from '@/pages/OrganizationsPage';
 import { OrganizationDetailPage } from '@/pages/OrganizationDetailPage';
+import { ChatPage } from '@/pages/ChatPage';
 import { AuthCard } from '@/components/auth/AuthCard';
 import { BackendOfflineView } from '@/components/common/BackendOfflineView';
 import { Toaster } from 'sonner';
@@ -147,12 +148,19 @@ const organizationDetailRoute = createRoute({
   component: OrganizationDetailPage,
 });
 
+const chatRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/chat',
+  component: ChatPage,
+});
+
 const routeTree = rootRoute.addChildren([
   indexRoute,
   trashRoute,
   settingsRoute,
   organizationsRoute,
   organizationDetailRoute,
+  chatRoute,
 ]);
 
 export const router = createRouter({ routeTree });
