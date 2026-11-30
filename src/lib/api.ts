@@ -17,6 +17,9 @@ import type {
   AssignUserOrgPayload,
   OrgSettingsData,
   OrganizationMember,
+  OrgInvite,
+  CreateInvitePayload,
+  AcceptInvitePayload,
 } from '@/types';
 import {
   http,
@@ -210,6 +213,40 @@ export const authApi = {
   healthCheck: async () => {
     const res = await api.get<{ status: string }>('/health');
     return res.data;
+  },
+};
+
+export const inviteApi = {
+  // GET /api/invites
+  listInvites: async () => {
+    const res = await api.get<{ invites: OrgInvite[] }>('/api/invites');
+    return res.data.invites;
+  },
+
+  // POST /api/invites
+  createInvite: async (data: CreateInvitePayload) => {
+    const res = await api.post<{ message: string; invite: OrgInvite }>(
+      '/api/invites',
+      data
+    );
+    return res.data;
+  },
+
+  // DELETE /api/invites/:inviteId
+  revokeInvite: async (inviteId: string) => {
+    const res = await api.delete<{ message: string }>(
+      `/api/invites/${inviteId}`
+    );
+    return res.data;
+  },
+
+  // POST /api/invites/accept
+  acceptInvite: async (data: AcceptInvitePayload, captchaToken?: string) => {
+    return postWithBotProtection<{
+      message: string;
+      token: string;
+      user: User;
+    }>('/api/invites/accept', data, captchaToken);
   },
 };
 

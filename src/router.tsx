@@ -4,6 +4,7 @@ import {
   createRoute,
   createRouter,
   Outlet,
+  useRouterState,
 } from '@tanstack/react-router';
 import { useAuth } from '@/context/AuthContext';
 import { Navbar } from '@/components/dashboard/Navbar';
@@ -13,6 +14,8 @@ import { SettingsPage } from '@/pages/SettingsPage';
 import { OrganizationsPage } from '@/pages/OrganizationsPage';
 import { OrganizationDetailPage } from '@/pages/OrganizationDetailPage';
 import { ChatPage } from '@/pages/ChatPage';
+import { AcceptInvitePage } from '@/pages/AcceptInvitePage';
+import { SignupDisabledPage } from '@/pages/SignupDisabledPage';
 import { AuthCard } from '@/components/auth/AuthCard';
 import { BackendOfflineView } from '@/components/common/BackendOfflineView';
 import { Toaster } from 'sonner';
@@ -40,6 +43,9 @@ function getInitialTheme(): 'light' | 'dark' {
 
 const RootComponent: React.FC = () => {
   const { user, isAuthenticated, isLoading, isBackendConnected } = useAuth();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const isPublicAuthPage =
+    pathname === '/accept-invite' || pathname === '/signup';
   const [theme, setTheme] = useState<'light' | 'dark'>(getInitialTheme);
 
   useEffect(() => {
@@ -107,7 +113,7 @@ const RootComponent: React.FC = () => {
               )}
             </Button>
           </div>
-          <AuthCard />
+          {isPublicAuthPage ? <Outlet /> : <AuthCard />}
         </div>
       )}
     </div>
@@ -154,6 +160,18 @@ const chatRoute = createRoute({
   component: ChatPage,
 });
 
+const acceptInviteRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/accept-invite',
+  component: AcceptInvitePage,
+});
+
+const signupRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/signup',
+  component: SignupDisabledPage,
+});
+
 const routeTree = rootRoute.addChildren([
   indexRoute,
   trashRoute,
@@ -161,6 +179,8 @@ const routeTree = rootRoute.addChildren([
   organizationsRoute,
   organizationDetailRoute,
   chatRoute,
+  acceptInviteRoute,
+  signupRoute,
 ]);
 
 export const router = createRouter({ routeTree });

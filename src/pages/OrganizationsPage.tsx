@@ -42,6 +42,7 @@ export const OrganizationsPage: React.FC = () => {
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [createName, setCreateName] = useState('');
   const [createSlug, setCreateSlug] = useState('');
+  const [createAdminEmail, setCreateAdminEmail] = useState('');
   const [isCreating, setIsCreating] = useState(false);
 
   // Delete Org Modal
@@ -88,14 +89,21 @@ export const OrganizationsPage: React.FC = () => {
 
     setIsCreating(true);
     try {
+      const cleanAdminEmail = createAdminEmail.trim();
       await organizationApi.createOrganization({
         name: cleanName,
         slug: cleanSlug,
+        ...(cleanAdminEmail ? { adminEmail: cleanAdminEmail } : {}),
       });
-      toast.success(`Organization "${cleanName}" created successfully!`);
+      toast.success(
+        cleanAdminEmail
+          ? `Organization "${cleanName}" created and invite sent to ${cleanAdminEmail}!`
+          : `Organization "${cleanName}" created successfully!`
+      );
       setShowCreateModal(false);
       setCreateName('');
       setCreateSlug('');
+      setCreateAdminEmail('');
       fetchOrganizations();
     } catch (err) {
       toast.error(extractErrorMessage(err));
@@ -408,6 +416,23 @@ export const OrganizationsPage: React.FC = () => {
               />
               <p className="text-[11px] text-muted-foreground">
                 Lowercase letters and numbers only.
+              </p>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="create-org-admin-email" className="text-xs">
+                Admin Email <span className="text-muted-foreground font-normal">(Optional)</span>
+              </Label>
+              <Input
+                id="create-org-admin-email"
+                type="email"
+                placeholder="e.g. founder@acme.com"
+                value={createAdminEmail}
+                onChange={(e) => setCreateAdminEmail(e.target.value)}
+                className="text-xs"
+              />
+              <p className="text-[11px] text-muted-foreground">
+                Automatically sends an org admin onboarding invite link to this email.
               </p>
             </div>
 

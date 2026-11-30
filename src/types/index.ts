@@ -138,6 +138,28 @@ export interface OrganizationWithDetails {
 export interface CreateOrgPayload {
   name: string;
   slug: string;
+  adminEmail?: string;
+}
+
+export type InviteRole = 'org_admin' | 'member';
+
+export interface OrgInvite {
+  id: string;
+  email: string;
+  role: InviteRole;
+  expiresAt: string;
+  createdAt?: string;
+}
+
+export interface CreateInvitePayload {
+  email: string;
+  role: InviteRole;
+}
+
+export interface AcceptInvitePayload {
+  token: string;
+  name: string;
+  password: string;
 }
 
 export interface UpdateOrgSettingsPayload {

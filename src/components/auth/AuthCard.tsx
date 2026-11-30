@@ -5,20 +5,20 @@ import { Input } from '@/components/ui/input';
 import { PasswordInput } from '@/components/ui/password-input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { SearchyLogo } from '@/components/common/SearchyLogo';
 import { OtpVerificationForm } from './OtpVerificationForm';
 import { TwoFactorLoginForm } from './TwoFactorLoginForm';
 import { TurnstileWidget } from './TurnstileWidget';
-import { Loader2 } from 'lucide-react';
+import { AlertCircle, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 
 export const AuthCard: React.FC = () => {
   const {
     login,
-    signup,
     forgotPassword,
     googleSignIn,
+    googleAuthError,
+    setGoogleAuthError,
     pendingOtp,
     pending2FA,
     requiresCaptcha,
@@ -28,19 +28,12 @@ export const AuthCard: React.FC = () => {
     resetCaptcha,
   } = useAuth();
 
-  const [activeTab, setActiveTab] = useState<'login' | 'signup'>('login');
   const [showForgotPassword, setShowForgotPassword] = useState(false);
 
   // Login form state
   const [loginEmail, setLoginEmail] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
   const [isLoggingIn, setIsLoggingIn] = useState(false);
-
-  // Signup form state
-  const [signupName, setSignupName] = useState('');
-  const [signupEmail, setSignupEmail] = useState('');
-  const [signupPassword, setSignupPassword] = useState('');
-  const [isSigningUp, setIsSigningUp] = useState(false);
 
   // Forgot password form state
   const [forgotEmail, setForgotEmail] = useState('');
@@ -95,26 +88,12 @@ export const AuthCard: React.FC = () => {
   const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!loginEmail || !loginPassword) return;
+    setGoogleAuthError(null);
     setIsLoggingIn(true);
     try {
       await login(loginEmail, loginPassword);
     } finally {
       setIsLoggingIn(false);
-    }
-  };
-
-  const handleSignupSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!signupName || !signupEmail || !signupPassword) return;
-    if (signupPassword.length < 8) {
-      toast.error('Password must be at least 8 characters');
-      return;
-    }
-    setIsSigningUp(true);
-    try {
-      await signup(signupName, signupEmail, signupPassword);
-    } finally {
-      setIsSigningUp(false);
     }
   };
 
@@ -157,9 +136,7 @@ export const AuthCard: React.FC = () => {
               ? 'Enter your authentication code'
               : showForgotPassword
               ? 'Reset your account password'
-              : activeTab === 'login'
-              ? 'Sign in to your account'
-              : 'Create a new account'}
+              : 'Sign in to your account'}
           </CardDescription>
         </CardHeader>
 
@@ -210,7 +187,10 @@ export const AuthCard: React.FC = () => {
               <div className="text-center pt-1">
                 <button
                   type="button"
-                  onClick={() => setShowForgotPassword(false)}
+                  onClick={() => {
+                    setShowForgotPassword(false);
+                    resetCaptcha();
+                  }}
                   className="text-xs text-muted-foreground hover:text-foreground"
                 >
                   Back to Sign In
@@ -219,161 +199,70 @@ export const AuthCard: React.FC = () => {
             </form>
           ) : (
             <>
-              <Tabs
-                value={activeTab}
-                onValueChange={(val) => {
-                  setActiveTab(val as 'login' | 'signup');
-                  resetCaptcha();
-                }}
-                className="w-full"
-              >
-                <TabsList className="grid w-full grid-cols-2 mb-4 h-8">
-                  <TabsTrigger value="login" className="text-xs">
-                    Sign In
-                  </TabsTrigger>
-                  <TabsTrigger value="signup" className="text-xs">
-                    Sign Up
-                  </TabsTrigger>
-                </TabsList>
+              <form onSubmit={handleLoginSubmit} className="space-y-3">
+                <div className="space-y-1">
+                  <Label htmlFor="login-email" className="text-xs">
+                    Email
+                  </Label>
+                  <Input
+                    id="login-email"
+                    type="email"
+                    placeholder="name@example.com"
+                    value={loginEmail}
+                    onChange={(e) => setLoginEmail(e.target.value)}
+                    required
+                  />
+                </div>
 
-                {/* Login Tab */}
-                <TabsContent value="login">
-                  <form onSubmit={handleLoginSubmit} className="space-y-3">
-                    <div className="space-y-1">
-                      <Label htmlFor="login-email" className="text-xs">
-                        Email
-                      </Label>
-                      <Input
-                        id="login-email"
-                        type="email"
-                        placeholder="name@example.com"
-                        value={loginEmail}
-                        onChange={(e) => setLoginEmail(e.target.value)}
-                        required
-                      />
-                    </div>
-
-                    <div className="space-y-1">
-                      <div className="flex items-center justify-between">
-                        <Label htmlFor="login-password" className="text-xs">
-                          Password
-                        </Label>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setForgotEmail(loginEmail);
-                            setShowForgotPassword(true);
-                          }}
-                          className="text-[11px] text-muted-foreground hover:text-foreground"
-                        >
-                          Forgot?
-                        </button>
-                      </div>
-                      <PasswordInput
-                        id="login-password"
-                        placeholder="••••••••"
-                        value={loginPassword}
-                        onChange={(e) => setLoginPassword(e.target.value)}
-                        required
-                      />
-                    </div>
-
-                    {requiresCaptcha && (
-                      <TurnstileWidget
-                        onVerify={setCaptchaToken}
-                        onExpire={() => setCaptchaToken(null)}
-                        resetKey={captchaResetKey}
-                      />
-                    )}
-
-                    <Button
-                      type="submit"
-                      className="w-full text-xs font-medium mt-1"
-                      size="sm"
-                      disabled={isLoggingIn || (requiresCaptcha && !captchaToken)}
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between">
+                    <Label htmlFor="login-password" className="text-xs">
+                      Password
+                    </Label>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setForgotEmail(loginEmail);
+                        setShowForgotPassword(true);
+                        resetCaptcha();
+                      }}
+                      className="text-[11px] text-muted-foreground hover:text-foreground"
                     >
-                      {isLoggingIn ? (
-                        <span className="flex items-center gap-2">
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" /> Signing in...
-                        </span>
-                      ) : (
-                        'Sign In'
-                      )}
-                    </Button>
-                  </form>
-                </TabsContent>
+                      Forgot?
+                    </button>
+                  </div>
+                  <PasswordInput
+                    id="login-password"
+                    placeholder="••••••••"
+                    value={loginPassword}
+                    onChange={(e) => setLoginPassword(e.target.value)}
+                    required
+                  />
+                </div>
 
-                {/* Signup Tab */}
-                <TabsContent value="signup">
-                  <form onSubmit={handleSignupSubmit} className="space-y-3">
-                    <div className="space-y-1">
-                      <Label htmlFor="signup-name" className="text-xs">
-                        Name
-                      </Label>
-                      <Input
-                        id="signup-name"
-                        type="text"
-                        placeholder="Alex Rivera"
-                        value={signupName}
-                        onChange={(e) => setSignupName(e.target.value)}
-                        required
-                        minLength={2}
-                      />
-                    </div>
+                {requiresCaptcha && (
+                  <TurnstileWidget
+                    onVerify={setCaptchaToken}
+                    onExpire={() => setCaptchaToken(null)}
+                    resetKey={captchaResetKey}
+                  />
+                )}
 
-                    <div className="space-y-1">
-                      <Label htmlFor="signup-email" className="text-xs">
-                        Email
-                      </Label>
-                      <Input
-                        id="signup-email"
-                        type="email"
-                        placeholder="name@example.com"
-                        value={signupEmail}
-                        onChange={(e) => setSignupEmail(e.target.value)}
-                        required
-                      />
-                    </div>
-
-                    <div className="space-y-1">
-                      <Label htmlFor="signup-password" className="text-xs">
-                        Password
-                      </Label>
-                      <PasswordInput
-                        id="signup-password"
-                        placeholder="Min 8 characters"
-                        value={signupPassword}
-                        onChange={(e) => setSignupPassword(e.target.value)}
-                        required
-                        minLength={8}
-                      />
-                    </div>
-
-                    {requiresCaptcha && (
-                      <TurnstileWidget
-                        onVerify={setCaptchaToken}
-                        onExpire={() => setCaptchaToken(null)}
-                        resetKey={captchaResetKey}
-                      />
-                    )}
-
-                    <Button
-                      type="submit"
-                      className="w-full text-xs font-medium mt-1"
-                      size="sm"
-                      disabled={isSigningUp || (requiresCaptcha && !captchaToken)}
-                    >
-                      {isSigningUp ? (
-                        <span className="flex items-center gap-2">
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" /> Creating account...
-                        </span>
-                      ) : (
-                        'Create Account'
-                      )}
-                    </Button>
-                  </form>
-                </TabsContent>
-              </Tabs>
+                <Button
+                  type="submit"
+                  className="w-full text-xs font-medium mt-1"
+                  size="sm"
+                  disabled={isLoggingIn || (requiresCaptcha && !captchaToken)}
+                >
+                  {isLoggingIn ? (
+                    <span className="flex items-center gap-2">
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" /> Signing in...
+                    </span>
+                  ) : (
+                    'Sign In'
+                  )}
+                </Button>
+              </form>
 
               <div className="relative my-3">
                 <div className="absolute inset-0 flex items-center">
@@ -385,6 +274,13 @@ export const AuthCard: React.FC = () => {
                   </span>
                 </div>
               </div>
+
+              {googleAuthError && (
+                <div className="flex items-start gap-2 p-2.5 rounded-lg border border-destructive/30 bg-destructive/10 text-destructive text-xs">
+                  <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+                  <span>{googleAuthError}</span>
+                </div>
+              )}
 
               {/* Google Sign In Component */}
               <div className="w-full flex justify-center">
@@ -401,6 +297,10 @@ export const AuthCard: React.FC = () => {
                   </Button>
                 )}
               </div>
+
+              <p className="text-[11px] text-center text-muted-foreground pt-1">
+                Searchy is invite-only. Contact your organization administrator for access.
+              </p>
             </>
           )}
         </CardContent>

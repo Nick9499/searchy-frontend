@@ -11,6 +11,7 @@ import { GoogleDriveIcon } from '@/components/common/GoogleDriveIcon';
 import { GoogleDriveImportDialog } from '@/components/common/GoogleDriveImportDialog';
 import { TwoFactorSettings } from '@/components/settings/TwoFactorSettings';
 import { SessionsSettings } from '@/components/settings/SessionsSettings';
+import { TeamInvitesSettings } from '@/components/settings/TeamInvitesSettings';
 import { integrationApi, extractErrorMessage } from '@/lib/api';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { ChevronLeft, Loader2, Trash2, CornerDownLeft, Building2 } from 'lucide-react';
@@ -323,6 +324,11 @@ export const SettingsPage: React.FC = () => {
             </div>
           </CardContent>
         </Card>
+      )}
+
+      {/* Team Invites Card (Org Admin & Super Admin) */}
+      {(user.role === 'org_admin' || user.role === 'super_admin') && (
+        <TeamInvitesSettings />
       )}
 
       {/* Two-Factor Authentication Card */}

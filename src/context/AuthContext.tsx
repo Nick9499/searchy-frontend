@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import {
   authApi,
+  inviteApi,
   integrationApi,
   getStoredToken,
   setStoredToken,
@@ -46,11 +47,14 @@ interface AuthContextType {
   cancel2FA: () => void;
   login: (email: string, password: string) => Promise<boolean>;
   signup: (name: string, email: string, password: string) => Promise<boolean>;
+  acceptInvite: (data: { token: string; name: string; password: string }) => Promise<boolean>;
   verifyOtp: (code: string) => Promise<boolean>;
   resendOtp: () => Promise<boolean>;
   forgotPassword: (email: string) => Promise<boolean>;
   resetPassword: (code: string, newPassword: string) => Promise<boolean>;
   googleSignIn: (idToken: string) => Promise<boolean>;
+  googleAuthError: string | null;
+  setGoogleAuthError: (err: string | null) => void;
   updateProfile: (data: { name?: string; email?: string }) => Promise<boolean>;
   deleteAccount: () => Promise<boolean>;
   logout: () => void;
@@ -70,6 +74,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [requiresCaptcha, setRequiresCaptcha] = useState<boolean>(false);
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
   const [captchaResetKey, setCaptchaResetKey] = useState<number>(0);
+  const [googleAuthError, setGoogleAuthError] = useState<string | null>(null);
   const [pendingOtp, setPendingOtp] = useState<PendingOtpState | null>(null);
   const [pending2FA, setPending2FA] = useState<Pending2FAState | null>(null);
 
@@ -384,7 +389,43 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  const acceptInvite = async (data: {
+    token: string;
+    name: string;
+    password: string;
+  }): Promise<boolean> => {
+    try {
+      const res = await inviteApi.acceptInvite(
+        data,
+        captchaToken || undefined
+      );
+      resetCaptcha();
+      setRequiresCaptcha(false);
+
+      if (res.token) {
+        setStoredToken(res.token);
+        setToken(res.token);
+      } else {
+        setToken('cookie-session');
+      }
+
+      if (res.user) {
+        setUser(res.user);
+      } else {
+        const userData = await authApi.getMe();
+        setUser(userData);
+      }
+
+      toast.success(res.message || 'Account created and verified successfully');
+      return true;
+    } catch (err) {
+      handleAuthError(err);
+      return false;
+    }
+  };
+
   const googleSignIn = async (idToken: string): Promise<boolean> => {
+    setGoogleAuthError(null);
     try {
       const res = await authApi.googleSignIn({ idToken });
 
@@ -406,7 +447,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       toast.success(`Welcome, ${userData.name || 'User'}!`);
       return true;
     } catch (err) {
-      toast.error(extractErrorMessage(err));
+      const msg = extractErrorMessage(err);
+      setGoogleAuthError(msg);
+      toast.error(msg);
       return false;
     }
   };
@@ -523,11 +566,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         cancel2FA,
         login,
         signup,
+        acceptInvite,
         verifyOtp,
         resendOtp,
         forgotPassword,
         resetPassword,
         googleSignIn,
+        googleAuthError,
+        setGoogleAuthError,
         updateProfile,
         deleteAccount,
         logout,
