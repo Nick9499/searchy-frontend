@@ -1,16 +1,30 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { streamChat } from '@/lib/streamChat';
-import { extractErrorMessage } from '@/lib/api';
-import type { ChatMessage } from '@/types';
+import { chatApi, extractErrorMessage } from '@/lib/api';
+import type {
+  ChatMessage,
+  ChatModelOption,
+  PersistedChatMessage,
+} from '@/types';
 import {
   ChatMessageBubble,
   type UiChatMessage,
 } from '@/components/chat/ChatMessageBubble';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import {
   Sparkles,
   ArrowUp,
@@ -20,8 +34,37 @@ import {
   FileSearch,
   FolderOpen,
   Trash2,
+  ChevronDown,
+  Check,
+  Cpu,
+  History,
+  Plus,
+  Loader2,
 } from 'lucide-react';
 import { toast } from 'sonner';
+
+const CHAT_MODEL_STORAGE_KEY = 'searchy_chat_model';
+const MODELS_CACHE_TTL_MS = 5 * 60 * 1000;
+
+const DEFAULT_MODELS: ChatModelOption[] = [
+  {
+    id: 'auto',
+    label: 'Auto',
+    provider: 'auto',
+    description: 'Automatically picks the best model for your query',
+  },
+];
+
+let cachedModels: ChatModelOption[] | null = null;
+let cachedModelsAt = 0;
+
+function getSavedModelId(): string {
+  try {
+    return localStorage.getItem(CHAT_MODEL_STORAGE_KEY) || 'auto';
+  } catch {
+    return 'auto';
+  }
+}
 
 const SUGGESTED_PROMPTS = [
   {
@@ -45,16 +88,133 @@ function getGreeting(): string {
   return 'Good evening';
 }
 
+function mapPersistedMessage(msg: PersistedChatMessage): UiChatMessage {
+  return {
+    id: msg.id,
+    role: msg.role,
+    content: msg.content,
+    reasoning: msg.reasoning ?? undefined,
+    resolvedModel: msg.model ?? undefined,
+    sources: msg.sources ?? undefined,
+    tools: msg.toolCalls?.map((tc, idx) => ({
+      id: `${tc.toolName}-${idx}`,
+      toolName: tc.toolName,
+      status: 'done',
+    })),
+    isStreaming: false,
+  };
+}
+
 export const ChatPage: React.FC = () => {
   const { user } = useAuth();
+  const navigate = useNavigate();
+  const { conversationId: urlConversationId } = useSearch({ from: '/chat' });
+
   const [messages, setMessages] = useState<UiChatMessage[]>([]);
+  const [conversationId, setConversationId] = useState<string | undefined>(
+    urlConversationId
+  );
+  const [conversationTitle, setConversationTitle] = useState<string | undefined>(
+    undefined
+  );
+  const [isLoadingConversation, setIsLoadingConversation] = useState(false);
+
   const [input, setInput] = useState('');
   const [enableWebSearch, setEnableWebSearch] = useState(true);
+  const [models, setModels] = useState<ChatModelOption[]>(
+    () => cachedModels ?? DEFAULT_MODELS
+  );
+  const [selectedModel, setSelectedModel] = useState<string>(getSavedModelId);
   const [isStreaming, setIsStreaming] = useState(false);
 
   const abortControllerRef = useRef<AbortController | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  // Load conversation when ?conversationId=... is present
+  useEffect(() => {
+    if (!urlConversationId) {
+      if (!isStreaming) {
+        setConversationId(undefined);
+        setConversationTitle(undefined);
+        setMessages([]);
+      }
+      return;
+    }
+
+    if (urlConversationId === conversationId && messages.length > 0) {
+      return;
+    }
+
+    let cancelled = false;
+    setIsLoadingConversation(true);
+    setConversationId(urlConversationId);
+
+    chatApi
+      .getConversation(urlConversationId)
+      .then((data) => {
+        if (cancelled) return;
+        setConversationTitle(data.conversation?.title);
+        setMessages((data.messages || []).map(mapPersistedMessage));
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        toast.error(extractErrorMessage(err));
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setIsLoadingConversation(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [urlConversationId]);
+
+  // Fetch available chat models with 5-minute cache
+  useEffect(() => {
+    let active = true;
+
+    const applyModels = (fetched: ChatModelOption[]) => {
+      const list = fetched.length > 0 ? fetched : DEFAULT_MODELS;
+      setModels(list);
+      setSelectedModel((current) => {
+        const isValid = list.some((m) => m.id === current);
+        const next = isValid ? current : 'auto';
+        if (next !== current) {
+          try {
+            localStorage.setItem(CHAT_MODEL_STORAGE_KEY, next);
+          } catch {
+            // Ignore storage errors
+          }
+        }
+        return next;
+      });
+    };
+
+    if (cachedModels && Date.now() - cachedModelsAt < MODELS_CACHE_TTL_MS) {
+      applyModels(cachedModels);
+      return;
+    }
+
+    chatApi
+      .listModels()
+      .then((fetched) => {
+        if (!active) return;
+        cachedModels = fetched;
+        cachedModelsAt = Date.now();
+        applyModels(fetched);
+      })
+      .catch(() => {
+        if (!active) return;
+        applyModels(DEFAULT_MODELS);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -73,6 +233,15 @@ export const ChatPage: React.FC = () => {
     el.style.height = 'auto';
     el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
   }, [input]);
+
+  const handleSelectModel = (modelId: string) => {
+    setSelectedModel(modelId);
+    try {
+      localStorage.setItem(CHAT_MODEL_STORAGE_KEY, modelId);
+    } catch {
+      // Ignore storage errors
+    }
+  };
 
   const handleStop = () => {
     abortControllerRef.current?.abort();
@@ -94,11 +263,16 @@ export const ChatPage: React.FC = () => {
     );
   };
 
-  const handleClear = () => {
+  const handleNewChat = () => {
     if (isStreaming) {
       handleStop();
     }
     setMessages([]);
+    setConversationId(undefined);
+    setConversationTitle(undefined);
+    if (urlConversationId) {
+      navigate({ to: '/chat', search: {}, replace: true });
+    }
     textareaRef.current?.focus();
   };
 
@@ -140,15 +314,29 @@ export const ChatPage: React.FC = () => {
 
     try {
       await streamChat({
+        conversationId,
         messages: historyForApi,
         enableWebSearch,
+        model: selectedModel,
         signal: controller.signal,
         onEvent: (event) => {
+          if (event.type === 'conversation') {
+            setConversationId(event.conversationId);
+            setConversationTitle(event.title);
+            navigate({
+              to: '/chat',
+              search: { conversationId: event.conversationId },
+              replace: true,
+            });
+          }
+
           setMessages((prev) =>
             prev.map((msg) => {
               if (msg.id !== assistantMsgId) return msg;
 
               switch (event.type) {
+                case 'conversation':
+                  return { ...msg, resolvedModel: event.model };
                 case 'heartbeat':
                   return { ...msg, statusText: event.status };
                 case 'reasoning':
@@ -245,7 +433,9 @@ export const ChatPage: React.FC = () => {
   };
 
   const firstName = user?.name?.split(' ')[0];
-  const isEmpty = messages.length === 0;
+  const isEmpty = messages.length === 0 && !isLoadingConversation;
+  const activeModelOption =
+    models.find((m) => m.id === selectedModel) ?? models[0] ?? DEFAULT_MODELS[0];
 
   const composer = (
     <Card className="rounded-2xl border bg-card shadow-sm overflow-hidden focus-within:ring-1 focus-within:ring-ring transition-shadow">
@@ -268,7 +458,62 @@ export const ChatPage: React.FC = () => {
         />
 
         <div className="flex items-center justify-between gap-2 px-3 pb-2.5 pt-1">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 flex-wrap">
+            {/* Model Selector */}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  disabled={isStreaming}
+                  className="h-7 px-2.5 rounded-full border bg-muted/30 hover:bg-muted/50 text-[11px] font-medium text-foreground gap-1.5"
+                >
+                  <Cpu className="h-3 w-3 text-muted-foreground" />
+                  <span className="max-w-[140px] truncate">
+                    {activeModelOption.label}
+                  </span>
+                  <ChevronDown className="h-3 w-3 text-muted-foreground" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" className="w-72">
+                <DropdownMenuLabel className="text-[11px] text-muted-foreground font-medium">
+                  Select Model
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                {models.map((modelOption) => {
+                  const isSelected = modelOption.id === selectedModel;
+                  return (
+                    <DropdownMenuItem
+                      key={modelOption.id}
+                      onClick={() => handleSelectModel(modelOption.id)}
+                      className="cursor-pointer flex items-start justify-between gap-2 py-2 px-2.5"
+                    >
+                      <div className="min-w-0 space-y-0.5">
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-xs font-medium text-foreground truncate">
+                            {modelOption.label}
+                          </span>
+                          <Badge
+                            variant="outline"
+                            className="text-[9px] px-1.5 py-0 h-4 uppercase font-semibold tracking-wider shrink-0"
+                          >
+                            {modelOption.provider}
+                          </Badge>
+                        </div>
+                        <p className="text-[11px] text-muted-foreground leading-snug">
+                          {modelOption.description}
+                        </p>
+                      </div>
+                      {isSelected && (
+                        <Check className="h-3.5 w-3.5 text-primary shrink-0 mt-0.5" />
+                      )}
+                    </DropdownMenuItem>
+                  );
+                })}
+              </DropdownMenuContent>
+            </DropdownMenu>
+
             <div className="inline-flex items-center gap-2 rounded-full border bg-muted/30 px-2.5 py-1">
               <Globe className="h-3.5 w-3.5 text-muted-foreground" />
               <Label
@@ -291,7 +536,7 @@ export const ChatPage: React.FC = () => {
                 type="button"
                 variant="ghost"
                 size="sm"
-                onClick={handleClear}
+                onClick={handleNewChat}
                 className="h-7 px-2.5 rounded-full text-[11px] text-muted-foreground hover:text-foreground gap-1.5"
                 title="New chat"
               >
@@ -331,11 +576,59 @@ export const ChatPage: React.FC = () => {
   );
 
   return (
-    <div className="w-full max-w-2xl mx-auto flex flex-col h-[calc(100vh-5.5rem)]">
-      {isEmpty ? (
+    <div className="w-full flex-1 min-h-0 flex flex-col">
+      {/* Chat Header */}
+      <header className="h-12 border-b px-4 sm:px-6 flex items-center justify-between gap-3 shrink-0 bg-background">
+        <div className="flex items-center gap-2 min-w-0">
+          <Sparkles className="h-4 w-4 text-primary shrink-0" />
+          <h1
+            className="text-sm font-medium text-foreground truncate"
+            title={conversationTitle || 'New chat'}
+          >
+            {conversationTitle || 'New chat'}
+          </h1>
+        </div>
+
+        <div className="flex items-center gap-1.5 shrink-0">
+          {!isEmpty && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={handleNewChat}
+              className="h-8 px-2.5 text-xs gap-1.5 text-muted-foreground hover:text-foreground"
+              title="New chat"
+              aria-label="New chat"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">New chat</span>
+            </Button>
+          )}
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            asChild
+            className="h-8 px-2.5 text-xs gap-1.5 text-muted-foreground hover:text-foreground"
+            title="Recent chats"
+            aria-label="Recent chats"
+          >
+            <Link to="/chat/history">
+              <History className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">History</span>
+            </Link>
+          </Button>
+        </div>
+      </header>
+
+      {isLoadingConversation ? (
+        <div className="flex-1 flex items-center justify-center">
+          <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+        </div>
+      ) : isEmpty ? (
         /* Claude-style Centered Empty State */
-        <div className="flex-1 flex flex-col items-center justify-center px-2 pb-10">
-          <div className="w-full space-y-6">
+        <div className="flex-1 overflow-y-auto flex flex-col items-center justify-center px-4 sm:px-6 pb-10">
+          <div className="w-full max-w-2xl mx-auto space-y-6">
             <div className="flex flex-col items-center text-center space-y-2.5">
               <div className="h-10 w-10 rounded-full border bg-card flex items-center justify-center shadow-xs">
                 <Sparkles className="h-5 w-5 text-primary" />
@@ -369,16 +662,22 @@ export const ChatPage: React.FC = () => {
           </div>
         </div>
       ) : (
-        /* Active Conversation Layout */
+        /* Active Conversation Layout - full width scroll container so scrollbar sits on viewport edge */
         <>
-          <div className="flex-1 overflow-y-auto py-4 space-y-6 pr-1">
-            {messages.map((msg) => (
-              <ChatMessageBubble key={msg.id} message={msg} />
-            ))}
-            <div ref={messagesEndRef} />
+          <div className="flex-1 overflow-y-auto w-full">
+            <div className="w-full max-w-2xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+              {messages.map((msg) => (
+                <ChatMessageBubble key={msg.id} message={msg} />
+              ))}
+              <div ref={messagesEndRef} />
+            </div>
           </div>
 
-          <div className="pt-2 pb-1 shrink-0">{composer}</div>
+          <div className="w-full shrink-0 pt-2 pb-4 bg-background">
+            <div className="w-full max-w-2xl mx-auto px-4 sm:px-6">
+              {composer}
+            </div>
+          </div>
         </>
       )}
     </div>

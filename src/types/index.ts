@@ -173,6 +173,15 @@ export interface AssignUserOrgPayload {
 
 export type ChatRole = 'user' | 'assistant';
 
+export type ChatProvider = 'google' | 'groq';
+
+export interface ChatModelOption {
+  id: string;
+  label: string;
+  provider: ChatProvider | 'auto';
+  description: string;
+}
+
 export interface ChatMessage {
   role: ChatRole;
   content: string;
@@ -183,7 +192,32 @@ export interface ChatSource {
   url: string;
 }
 
+export interface ChatToolCallRecord {
+  toolName: string;
+  args?: unknown;
+  result?: unknown;
+}
+
+export interface ChatConversation {
+  id: string;
+  title: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PersistedChatMessage {
+  id: string;
+  role: ChatRole;
+  content: string;
+  reasoning?: string | null;
+  sources?: ChatSource[] | null;
+  toolCalls?: ChatToolCallRecord[] | null;
+  model?: string | null;
+  createdAt: string;
+}
+
 export type ChatStreamEvent =
+  | { type: 'conversation'; conversationId: string; title: string; model: string }
   | { type: 'heartbeat'; timestamp: number; status: string }
   | { type: 'reasoning'; content: string }
   | { type: 'tool_call'; toolName: string; args: unknown }

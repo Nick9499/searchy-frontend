@@ -20,6 +20,9 @@ import type {
   OrgInvite,
   CreateInvitePayload,
   AcceptInvitePayload,
+  ChatModelOption,
+  ChatConversation,
+  PersistedChatMessage,
 } from '@/types';
 import {
   http,
@@ -433,6 +436,48 @@ export const organizationApi = {
       message: string;
       user: OrganizationMember;
     }>(`/api/admin/organizations/${orgId}/users`, data);
+    return res.data;
+  },
+};
+
+export const chatApi = {
+  // GET /api/chat/models
+  listModels: async () => {
+    const res = await api.get<{ models: ChatModelOption[] }>('/api/chat/models');
+    return res.data.models;
+  },
+
+  // GET /api/chat/conversations
+  listConversations: async () => {
+    const res = await api.get<{ conversations: ChatConversation[] }>(
+      '/api/chat/conversations'
+    );
+    return res.data.conversations;
+  },
+
+  // GET /api/chat/conversations/:id
+  getConversation: async (id: string) => {
+    const res = await api.get<{
+      conversation: ChatConversation;
+      messages: PersistedChatMessage[];
+    }>(`/api/chat/conversations/${id}`);
+    return res.data;
+  },
+
+  // PATCH /api/chat/conversations/:id
+  renameConversation: async (id: string, title: string) => {
+    const res = await api.patch<{ conversation: ChatConversation }>(
+      `/api/chat/conversations/${id}`,
+      { title }
+    );
+    return res.data.conversation;
+  },
+
+  // DELETE /api/chat/conversations/:id
+  deleteConversation: async (id: string) => {
+    const res = await api.delete<{ message: string }>(
+      `/api/chat/conversations/${id}`
+    );
     return res.data;
   },
 };

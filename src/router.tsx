@@ -8,12 +8,14 @@ import {
 } from '@tanstack/react-router';
 import { useAuth } from '@/context/AuthContext';
 import { Navbar } from '@/components/dashboard/Navbar';
+import { AppSidebar } from '@/components/dashboard/AppSidebar';
 import { DrivePage } from '@/pages/DrivePage';
 import { TrashPage } from '@/pages/TrashPage';
 import { SettingsPage } from '@/pages/SettingsPage';
 import { OrganizationsPage } from '@/pages/OrganizationsPage';
 import { OrganizationDetailPage } from '@/pages/OrganizationDetailPage';
 import { ChatPage } from '@/pages/ChatPage';
+import { ChatHistoryPage } from '@/pages/ChatHistoryPage';
 import { AcceptInvitePage } from '@/pages/AcceptInvitePage';
 import { SignupDisabledPage } from '@/pages/SignupDisabledPage';
 import { AuthCard } from '@/components/auth/AuthCard';
@@ -47,6 +49,7 @@ const RootComponent: React.FC = () => {
   const isPublicAuthPage =
     pathname === '/accept-invite' || pathname === '/signup';
   const [theme, setTheme] = useState<'light' | 'dark'>(getInitialTheme);
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -84,17 +87,50 @@ const RootComponent: React.FC = () => {
     );
   }
 
+  const isChatPage = pathname === '/chat';
+
   return (
-    <div className="min-h-screen flex flex-col bg-background text-foreground">
+    <div
+      className={
+        isAuthenticated && user
+          ? 'h-dvh flex overflow-hidden bg-background text-foreground'
+          : 'min-h-screen flex flex-col bg-background text-foreground'
+      }
+    >
       <Toaster position="bottom-right" theme={theme} />
 
       {isAuthenticated && user ? (
         <>
-          <Navbar theme={theme} toggleTheme={toggleTheme} />
+          <AppSidebar
+            theme={theme}
+            toggleTheme={toggleTheme}
+            mobileOpen={mobileSidebarOpen}
+            setMobileOpen={setMobileSidebarOpen}
+          />
 
-          <main className="flex-1 container px-4 sm:px-6 py-6 max-w-4xl mx-auto">
-            <Outlet />
-          </main>
+          <div className="flex-1 min-w-0 flex flex-col overflow-hidden">
+            <Navbar
+              theme={theme}
+              toggleTheme={toggleTheme}
+              onOpenMobileSidebar={() => setMobileSidebarOpen(true)}
+            />
+
+            <main
+              className={
+                isChatPage
+                  ? 'flex-1 flex flex-col min-h-0 w-full overflow-hidden'
+                  : 'flex-1 overflow-y-auto'
+              }
+            >
+              {isChatPage ? (
+                <Outlet />
+              ) : (
+                <div className="container px-4 sm:px-6 py-6 max-w-4xl mx-auto">
+                  <Outlet />
+                </div>
+              )}
+            </main>
+          </div>
         </>
       ) : (
         <div className="min-h-screen flex flex-col justify-center items-center px-4 py-12 relative">
@@ -157,7 +193,17 @@ const organizationDetailRoute = createRoute({
 const chatRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/chat',
+  validateSearch: (search: Record<string, unknown>): { conversationId?: string } => ({
+    conversationId:
+      typeof search.conversationId === 'string' ? search.conversationId : undefined,
+  }),
   component: ChatPage,
+});
+
+const chatHistoryRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/chat/history',
+  component: ChatHistoryPage,
 });
 
 const acceptInviteRoute = createRoute({
@@ -179,6 +225,7 @@ const routeTree = rootRoute.addChildren([
   organizationsRoute,
   organizationDetailRoute,
   chatRoute,
+  chatHistoryRoute,
   acceptInviteRoute,
   signupRoute,
 ]);

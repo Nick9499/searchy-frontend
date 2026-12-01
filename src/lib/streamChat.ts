@@ -16,15 +16,19 @@ function buildChatUrl(): string {
 }
 
 export interface StreamChatOptions {
+  conversationId?: string;
   messages: ChatMessage[];
   enableWebSearch?: boolean;
+  model?: string;
   signal?: AbortSignal;
   onEvent: (event: ChatStreamEvent) => void;
 }
 
 export async function streamChat({
+  conversationId,
   messages,
   enableWebSearch = true,
+  model = 'auto',
   signal,
   onEvent,
 }: StreamChatOptions): Promise<void> {
@@ -41,7 +45,12 @@ export async function streamChat({
     method: 'POST',
     headers,
     credentials: 'include',
-    body: JSON.stringify({ messages, enableWebSearch }),
+    body: JSON.stringify({
+      ...(conversationId ? { conversationId } : {}),
+      messages,
+      enableWebSearch,
+      model,
+    }),
     signal,
   });
 

@@ -31,6 +31,7 @@ export interface UiChatMessage {
   role: 'user' | 'assistant';
   content: string;
   reasoning?: string;
+  resolvedModel?: string;
   statusText?: string;
   tools?: ToolActivity[];
   sources?: ChatSource[];
@@ -383,7 +384,7 @@ export const ChatMessageBubble: React.FC<ChatMessageBubbleProps> = ({
 
         {/* Subtle Action Bar */}
         {message.content && !message.isStreaming && (
-          <div className="flex items-center gap-1 pt-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
+          <div className="flex items-center gap-2 pt-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
             <Button
               type="button"
               variant="ghost"
@@ -404,6 +405,11 @@ export const ChatMessageBubble: React.FC<ChatMessageBubbleProps> = ({
                 </>
               )}
             </Button>
+            {message.resolvedModel && (
+              <span className="text-[10px] text-muted-foreground/70 font-mono">
+                {message.resolvedModel}
+              </span>
+            )}
           </div>
         )}
       </div>
