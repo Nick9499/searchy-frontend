@@ -157,11 +157,18 @@ function renderInlineMarkdown(text: string): React.ReactNode[] {
   return parts;
 }
 
-const MarkdownContent: React.FC<{ content: string }> = ({ content }) => {
+const MarkdownContent: React.FC<{ content: string; className?: string }> = ({
+  content,
+  className,
+}) => {
   const blocks = content.split(/(```[\s\S]*?```)/g);
 
   return (
-    <div className="space-y-3 text-sm leading-7 text-foreground/95 break-words">
+    <div
+      className={
+        className || 'space-y-3 text-sm leading-7 text-foreground/95 break-words'
+      }
+    >
       {blocks.map((block, blockIdx) => {
         if (block.startsWith('```') && block.endsWith('```')) {
           const inner = block.slice(3, -3);
@@ -306,8 +313,11 @@ export const ChatMessageBubble: React.FC<ChatMessageBubbleProps> = ({
               <span>Thought process</span>
             </button>
             {showReasoning && (
-              <div className="ml-1.5 pl-3 border-l-2 border-border text-xs text-muted-foreground whitespace-pre-wrap leading-relaxed py-0.5">
-                {message.reasoning}
+              <div className="ml-1.5 pl-3 border-l-2 border-border py-0.5">
+                <MarkdownContent
+                  content={message.reasoning}
+                  className="space-y-2 text-xs leading-relaxed text-muted-foreground break-words"
+                />
               </div>
             )}
           </div>
