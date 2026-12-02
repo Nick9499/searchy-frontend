@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import type { ChatSource } from '@/types';
+import type { ChatSource, FileItem } from '@/types';
+import { formatBytes } from '@/lib/formatters';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -18,6 +19,10 @@ import {
   Copy,
   Check,
   AlertCircle,
+  FilePlus,
+  FileText,
+  Eye,
+  Download,
 } from 'lucide-react';
 
 export interface ToolActivity {
@@ -34,6 +39,7 @@ export interface UiChatMessage {
   resolvedModel?: string;
   statusText?: string;
   tools?: ToolActivity[];
+  createdFiles?: FileItem[];
   sources?: ChatSource[];
   error?: string;
   isStreaming?: boolean;
@@ -41,6 +47,8 @@ export interface UiChatMessage {
 
 interface ChatMessageBubbleProps {
   message: UiChatMessage;
+  onPreviewFile?: (file: FileItem) => void;
+  onDownloadFile?: (file: FileItem) => void;
 }
 
 const TOOL_LABELS: Record<
@@ -81,6 +89,11 @@ const TOOL_LABELS: Record<
     label: 'Searching web',
     doneLabel: 'Searched web',
     icon: <Globe className="h-3 w-3" />,
+  },
+  create_file: {
+    label: 'Creating file',
+    doneLabel: 'Created file',
+    icon: <FilePlus className="h-3 w-3" />,
   },
 };
 
@@ -257,6 +270,8 @@ const MarkdownContent: React.FC<{ content: string; className?: string }> = ({
 
 export const ChatMessageBubble: React.FC<ChatMessageBubbleProps> = ({
   message,
+  onPreviewFile,
+  onDownloadFile,
 }) => {
   const [showReasoning, setShowReasoning] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -371,6 +386,63 @@ export const ChatMessageBubble: React.FC<ChatMessageBubbleProps> = ({
             <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground/60 animate-bounce" />
           </div>
         ) : null}
+
+        {/* Created File Attachments */}
+        {message.createdFiles && message.createdFiles.length > 0 && (
+          <div className="flex flex-col gap-2 pt-1">
+            {message.createdFiles.map((file) => (
+              <div
+                key={file.id}
+                className="flex items-center justify-between gap-3 p-3 rounded-xl border bg-card hover:bg-muted/30 transition-colors"
+              >
+                <button
+                  type="button"
+                  onClick={() => onPreviewFile?.(file)}
+                  className="flex items-center gap-3 min-w-0 flex-1 text-left"
+                >
+                  <div className="p-2 rounded-lg bg-primary/10 border border-primary/20 text-primary shrink-0">
+                    <FileText className="h-4 w-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-foreground truncate">
+                      {file.name}
+                    </p>
+                    <p className="text-[11px] text-muted-foreground mt-0.5">
+                      {formatBytes(file.size)} • {file.mimeType}
+                    </p>
+                  </div>
+                </button>
+
+                <div className="flex items-center gap-1 shrink-0">
+                  {onPreviewFile && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => onPreviewFile(file)}
+                      className="h-7 px-2.5 text-[11px] gap-1"
+                    >
+                      <Eye className="h-3 w-3" />
+                      <span>Preview</span>
+                    </Button>
+                  )}
+                  {onDownloadFile && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => onDownloadFile(file)}
+                      className="h-7 w-7 text-muted-foreground hover:text-foreground"
+                      title="Download file"
+                    >
+                      <Download className="h-3.5 w-3.5" />
+                    </Button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
 
         {/* Sources / Citations */}
         {message.sources && message.sources.length > 0 && (

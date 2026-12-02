@@ -1,16 +1,18 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { streamChat } from '@/lib/streamChat';
-import { chatApi, extractErrorMessage } from '@/lib/api';
+import { chatApi, fileApi, extractErrorMessage } from '@/lib/api';
 import type {
   ChatMessage,
   ChatModelOption,
+  FileItem,
   PersistedChatMessage,
 } from '@/types';
 import {
   ChatMessageBubble,
   type UiChatMessage,
 } from '@/components/chat/ChatMessageBubble';
+import { FilePreviewDialog } from '@/components/common/FilePreviewDialog';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -88,7 +90,40 @@ function getGreeting(): string {
   return 'Good evening';
 }
 
+function extractCreatedFile(toolName: string, result: unknown): FileItem | null {
+  if (toolName !== 'create_file' || !result || typeof result !== 'object') {
+    return null;
+  }
+  const raw = (result as { file?: Record<string, unknown> }).file;
+  if (!raw || typeof raw !== 'object' || typeof raw.id !== 'string' || typeof raw.name !== 'string') {
+    return null;
+  }
+  const createdAt =
+    typeof raw.createdAt === 'string' ? raw.createdAt : new Date().toISOString();
+  return {
+    id: raw.id,
+    name: raw.name,
+    storageKey: typeof raw.storageKey === 'string' ? raw.storageKey : '',
+    size: typeof raw.size === 'number' ? raw.size : 0,
+    mimeType:
+      typeof raw.mimeType === 'string' ? raw.mimeType : 'application/octet-stream',
+    userId: typeof raw.userId === 'string' ? raw.userId : '',
+    folderId: typeof raw.folderId === 'string' ? raw.folderId : null,
+    deletedAt: null,
+    createdAt,
+    updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : createdAt,
+  };
+}
+
 function mapPersistedMessage(msg: PersistedChatMessage): UiChatMessage {
+  const createdFiles: FileItem[] = [];
+  msg.toolCalls?.forEach((tc) => {
+    const file = extractCreatedFile(tc.toolName, tc.result);
+    if (file && !createdFiles.some((f) => f.id === file.id)) {
+      createdFiles.push(file);
+    }
+  });
+
   return {
     id: msg.id,
     role: msg.role,
@@ -96,6 +131,7 @@ function mapPersistedMessage(msg: PersistedChatMessage): UiChatMessage {
     reasoning: msg.reasoning ?? undefined,
     resolvedModel: msg.model ?? undefined,
     sources: msg.sources ?? undefined,
+    createdFiles: createdFiles.length > 0 ? createdFiles : undefined,
     tools: msg.toolCalls?.map((tc, idx) => ({
       id: `${tc.toolName}-${idx}`,
       toolName: tc.toolName,
@@ -126,6 +162,7 @@ export const ChatPage: React.FC = () => {
   );
   const [selectedModel, setSelectedModel] = useState<string>(getSavedModelId);
   const [isStreaming, setIsStreaming] = useState(false);
+  const [previewFile, setPreviewFile] = useState<FileItem | null>(null);
 
   const abortControllerRef = useRef<AbortController | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -359,7 +396,16 @@ export const ChatPage: React.FC = () => {
                       ? { ...t, status: 'done' as const }
                       : t
                   );
-                  return { ...msg, tools };
+                  const createdFile = extractCreatedFile(
+                    event.toolName,
+                    event.result
+                  );
+                  const createdFiles =
+                    createdFile &&
+                    !(msg.createdFiles || []).some((f) => f.id === createdFile.id)
+                      ? [...(msg.createdFiles || []), createdFile]
+                      : msg.createdFiles;
+                  return { ...msg, tools, createdFiles };
                 }
                 case 'text':
                   return {
@@ -429,6 +475,17 @@ export const ChatPage: React.FC = () => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
       sendMessage();
+    }
+  };
+
+  const handleDownloadFile = async (file: FileItem) => {
+    try {
+      const data = await fileApi.getDownloadUrl(file.id);
+      if (data.downloadUrl) {
+        window.open(data.downloadUrl, '_blank');
+      }
+    } catch (err) {
+      toast.error(extractErrorMessage(err));
     }
   };
 
@@ -667,7 +724,12 @@ export const ChatPage: React.FC = () => {
           <div className="flex-1 overflow-y-auto w-full">
             <div className="w-full max-w-2xl mx-auto px-4 sm:px-6 py-6 space-y-6">
               {messages.map((msg) => (
-                <ChatMessageBubble key={msg.id} message={msg} />
+                <ChatMessageBubble
+                  key={msg.id}
+                  message={msg}
+                  onPreviewFile={setPreviewFile}
+                  onDownloadFile={handleDownloadFile}
+                />
               ))}
               <div ref={messagesEndRef} />
             </div>
@@ -680,6 +742,12 @@ export const ChatPage: React.FC = () => {
           </div>
         </>
       )}
+
+      <FilePreviewDialog
+        file={previewFile}
+        open={Boolean(previewFile)}
+        onOpenChange={(open) => !open && setPreviewFile(null)}
+      />
     </div>
   );
 };
