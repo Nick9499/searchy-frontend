@@ -9,6 +9,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
+import { TextFilePreview } from './TextFilePreview';
 import {
   Download,
   Loader2,
@@ -34,12 +35,14 @@ export const FilePreviewDialog: React.FC<FilePreviewDialogProps> = ({
 }) => {
   const [downloadUrl, setDownloadUrl] = useState<string | null>(null);
   const [textContent, setTextContent] = useState<string | null>(null);
+  const [textFetchError, setTextFetchError] = useState<string | null>(null);
   const [isLoadingUrl, setIsLoadingUrl] = useState(false);
 
   useEffect(() => {
     if (!open || !file) {
       setDownloadUrl(null);
       setTextContent(null);
+      setTextFetchError(null);
       return;
     }
 
@@ -51,26 +54,26 @@ export const FilePreviewDialog: React.FC<FilePreviewDialogProps> = ({
         if (!isMounted) return;
         setDownloadUrl(data.downloadUrl);
 
-        // If it's a plain text or code file, fetch the content to preview it
+        // If it's a plain text, markdown, csv, json, html, or code file, fetch the content to preview it
+        const lowerName = file.name.toLowerCase();
         const isTextLike =
           file.mimeType.startsWith('text/') ||
           file.mimeType === 'application/json' ||
           file.mimeType === 'application/javascript' ||
-          file.name.endsWith('.md') ||
-          file.name.endsWith('.ts') ||
-          file.name.endsWith('.tsx') ||
-          file.name.endsWith('.js') ||
-          file.name.endsWith('.json') ||
-          file.name.endsWith('.txt');
+          file.mimeType === 'application/csv' ||
+          ['.md', '.markdown', '.txt', '.csv', '.json', '.html', '.htm', '.ts', '.tsx', '.js', '.jsx', '.css', '.xml', '.yaml', '.yml'].some(
+            (ext) => lowerName.endsWith(ext)
+          );
 
         if (isTextLike && file.size < 1024 * 1024 * 2) {
           // Under 2MB
           try {
-            const res = await fetch(data.downloadUrl);
-            const text = await res.text();
+            const text = await fileApi.getFileContent(file.id);
             if (isMounted) setTextContent(text);
-          } catch {
-            // preview fallback to card
+          } catch (err) {
+            if (isMounted) {
+              setTextFetchError(extractErrorMessage(err));
+            }
           }
         }
       } catch (err) {
@@ -104,7 +107,7 @@ export const FilePreviewDialog: React.FC<FilePreviewDialogProps> = ({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         hideCloseButton
-        className="sm:max-w-3xl w-full p-4 sm:p-5 max-h-[88vh] sm:max-h-[85vh] flex flex-col overflow-hidden"
+        className="sm:max-w-4xl w-full p-4 sm:p-5 h-[60vh] flex flex-col overflow-hidden"
       >
         <DialogHeader className="pb-3 border-b shrink-0">
           <div className="flex items-center justify-between gap-3">
@@ -156,55 +159,62 @@ export const FilePreviewDialog: React.FC<FilePreviewDialogProps> = ({
         </DialogHeader>
 
         {/* Preview Area */}
-        <div className="py-2 flex items-center justify-center min-h-[220px] max-h-[58vh] sm:max-h-[70vh] overflow-auto">
+        <div className="flex-1 min-h-0 w-full pt-3 flex flex-col overflow-hidden">
           {isLoadingUrl ? (
-            <div className="flex flex-col items-center gap-2 text-muted-foreground py-16">
+            <div className="flex-1 flex flex-col items-center justify-center gap-2 text-muted-foreground">
               <Loader2 className="h-6 w-6 animate-spin" />
               <span className="text-xs">Loading preview...</span>
             </div>
           ) : !downloadUrl ? (
-            <div className="text-center py-12 text-xs text-muted-foreground">
+            <div className="flex-1 flex items-center justify-center text-xs text-muted-foreground">
               Failed to load preview URL.
             </div>
           ) : isImage ? (
-            <div className="flex items-center justify-center w-full">
+            <div className="flex-1 min-h-0 w-full flex items-center justify-center overflow-auto">
               <img
                 src={downloadUrl}
                 alt={file.name}
-                className="max-h-[65vh] max-w-full object-contain rounded-md"
+                className="max-h-full max-w-full object-contain rounded-md"
               />
             </div>
           ) : isPdf ? (
             <iframe
               src={downloadUrl}
               title={file.name}
-              className="w-full h-[65vh] rounded-md border"
+              className="w-full flex-1 min-h-0 rounded-md border"
             />
           ) : isVideo ? (
-            <video
-              controls
-              src={downloadUrl}
-              className="max-h-[65vh] w-full rounded-md"
-            />
+            <div className="flex-1 min-h-0 w-full flex items-center justify-center overflow-auto">
+              <video
+                controls
+                src={downloadUrl}
+                className="max-h-full max-w-full rounded-md"
+              />
+            </div>
           ) : isAudio ? (
-            <div className="w-full max-w-md p-6 text-center space-y-4">
-              <FileAudio className="h-12 w-12 text-muted-foreground mx-auto" />
-              <audio controls src={downloadUrl} className="w-full" />
+            <div className="flex-1 flex items-center justify-center">
+              <div className="w-full max-w-md p-6 text-center space-y-4">
+                <FileAudio className="h-12 w-12 text-muted-foreground mx-auto" />
+                <audio controls src={downloadUrl} className="w-full" />
+              </div>
             </div>
           ) : textContent !== null ? (
-            <pre className="w-full max-h-[65vh] overflow-auto p-4 text-xs font-mono bg-muted/40 rounded-md border whitespace-pre-wrap break-words text-foreground">
-              {textContent}
-            </pre>
+            <TextFilePreview
+              content={textContent}
+              fileName={file.name}
+              mimeType={file.mimeType}
+            />
           ) : (
             /* Fallback generic document preview card */
-            <div className="flex flex-col items-center justify-center py-12 text-center space-y-3">
+            <div className="flex-1 flex flex-col items-center justify-center text-center space-y-3">
               <div className="p-4 rounded-xl bg-muted/60 text-muted-foreground">
                 <File className="h-10 w-10" />
               </div>
               <div>
                 <p className="text-sm font-medium text-foreground">{file.name}</p>
-                <p className="text-xs text-muted-foreground mt-0.5">
-                  Preview not available for this file type ({file.mimeType})
+                <p className="text-xs text-muted-foreground mt-0.5 max-w-md">
+                  {textFetchError ||
+                    `Preview not available for this file type (${file.mimeType})`}
                 </p>
               </div>
               <Button

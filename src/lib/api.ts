@@ -324,6 +324,14 @@ export const fileApi = {
     return res.data;
   },
 
+  // GET /api/files/:id/content
+  getFileContent: async (id: string): Promise<string> => {
+    const res = await api.get<unknown>(`/api/files/${id}/content`);
+    return typeof res.data === 'string'
+      ? res.data
+      : JSON.stringify(res.data, null, 2);
+  },
+
   // GET /api/files/search?query=...
   searchFiles: async (query: string) => {
     const res = await api.get<{ files: FileItem[]; count: number }>(
