@@ -90,8 +90,17 @@ function getGreeting(): string {
   return 'Good evening';
 }
 
+const FILE_CREATION_TOOLS = new Set([
+  'create_file',
+  'create_pdf',
+  'create_docx',
+  'create_xlsx',
+  'create_pptx',
+  'generate_image',
+]);
+
 function extractCreatedFile(toolName: string, result: unknown): FileItem | null {
-  if (toolName !== 'create_file' || !result || typeof result !== 'object') {
+  if (!FILE_CREATION_TOOLS.has(toolName) || !result || typeof result !== 'object') {
     return null;
   }
   const raw = (result as { file?: Record<string, unknown> }).file;
@@ -400,6 +409,9 @@ export const ChatPage: React.FC = () => {
                     event.toolName,
                     event.result
                   );
+                  if (FILE_CREATION_TOOLS.has(event.toolName) && typeof window !== 'undefined') {
+                    window.dispatchEvent(new CustomEvent('searchy:files-updated'));
+                  }
                   const createdFiles =
                     createdFile &&
                     !(msg.createdFiles || []).some((f) => f.id === createdFile.id)

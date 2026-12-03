@@ -27,6 +27,7 @@ import type {
 import {
   http,
   apiFetch,
+  buildUrl,
   ApiError,
   extractErrorMessage,
   AUTH_EXPIRED_EVENT,
@@ -330,6 +331,70 @@ export const fileApi = {
     return typeof res.data === 'string'
       ? res.data
       : JSON.stringify(res.data, null, 2);
+  },
+
+  // GET /api/files/:id/content (binary ArrayBuffer)
+  getFileArrayBuffer: async (id: string): Promise<ArrayBuffer> => {
+    const token = getStoredToken();
+    const headers: Record<string, string> = {};
+    if (token && token !== 'cookie-session') {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
+
+    const res = await fetch(buildUrl(`/api/files/${id}/content`), {
+      method: 'GET',
+      headers,
+      credentials: 'include',
+    });
+
+    if (res.status === 401) {
+      const errData = await res.json().catch(() => ({}));
+      notifyAuthExpired(errData?.message);
+      throw new ApiError(errData?.message || 'Unauthorized', 401, errData);
+    }
+
+    if (!res.ok) {
+      const errData = await res.json().catch(() => ({}));
+      throw new ApiError(
+        errData?.message || errData?.error || 'Failed to load file content',
+        res.status,
+        errData
+      );
+    }
+
+    return res.arrayBuffer();
+  },
+
+  // GET /api/files/:id/content (binary Blob)
+  getFileBlob: async (id: string): Promise<Blob> => {
+    const token = getStoredToken();
+    const headers: Record<string, string> = {};
+    if (token && token !== 'cookie-session') {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
+
+    const res = await fetch(buildUrl(`/api/files/${id}/content`), {
+      method: 'GET',
+      headers,
+      credentials: 'include',
+    });
+
+    if (res.status === 401) {
+      const errData = await res.json().catch(() => ({}));
+      notifyAuthExpired(errData?.message);
+      throw new ApiError(errData?.message || 'Unauthorized', 401, errData);
+    }
+
+    if (!res.ok) {
+      const errData = await res.json().catch(() => ({}));
+      throw new ApiError(
+        errData?.message || errData?.error || 'Failed to load file content',
+        res.status,
+        errData
+      );
+    }
+
+    return res.blob();
   },
 
   // GET /api/files/search?query=...

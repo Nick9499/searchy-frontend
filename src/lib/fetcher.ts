@@ -62,7 +62,7 @@ export interface FetchResponse<T = any> {
   headers: Headers;
 }
 
-const buildUrl = (
+export const buildUrl = (
   endpoint: string,
   params?: Record<string, string | number | boolean | null | undefined>
 ): string => {

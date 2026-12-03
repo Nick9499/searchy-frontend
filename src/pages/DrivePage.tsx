@@ -131,6 +131,15 @@ export const DrivePage: React.FC = () => {
     fetchCurrentContents();
   }, [fetchCurrentContents]);
 
+  // Refresh Drive contents when AI chat creates files
+  useEffect(() => {
+    const handleFilesUpdated = () => {
+      fetchCurrentContents();
+    };
+    window.addEventListener('searchy:files-updated', handleFilesUpdated);
+    return () => window.removeEventListener('searchy:files-updated', handleFilesUpdated);
+  }, [fetchCurrentContents]);
+
   // Keyboard shortcut Cmd/Ctrl + K
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {

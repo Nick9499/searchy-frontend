@@ -21,6 +21,9 @@ import {
   AlertCircle,
   FilePlus,
   FileText,
+  FileSpreadsheet,
+  Presentation,
+  Image as ImageIcon,
   Eye,
   Download,
 } from 'lucide-react';
@@ -94,6 +97,31 @@ const TOOL_LABELS: Record<
     label: 'Creating file',
     doneLabel: 'Created file',
     icon: <FilePlus className="h-3 w-3" />,
+  },
+  create_pdf: {
+    label: 'Creating PDF',
+    doneLabel: 'Created PDF',
+    icon: <FileText className="h-3 w-3" />,
+  },
+  create_docx: {
+    label: 'Creating Word document',
+    doneLabel: 'Created Word document',
+    icon: <FileText className="h-3 w-3" />,
+  },
+  create_xlsx: {
+    label: 'Creating spreadsheet',
+    doneLabel: 'Created spreadsheet',
+    icon: <FileSpreadsheet className="h-3 w-3" />,
+  },
+  create_pptx: {
+    label: 'Creating presentation',
+    doneLabel: 'Created presentation',
+    icon: <Presentation className="h-3 w-3" />,
+  },
+  generate_image: {
+    label: 'Generating image',
+    doneLabel: 'Generated image',
+    icon: <ImageIcon className="h-3 w-3" />,
   },
 };
 

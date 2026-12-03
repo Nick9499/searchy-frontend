@@ -10,6 +10,7 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { TextFilePreview } from './TextFilePreview';
+import { OfficeFilePreview, type OfficeFileType } from './OfficeFilePreview';
 import {
   Download,
   Loader2,
@@ -27,6 +28,21 @@ interface FilePreviewDialogProps {
   onDeleteRequest?: (file: FileItem) => void;
 }
 
+const DOCX_MIME =
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+const XLSX_MIME =
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+const PPTX_MIME =
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation';
+
+function getOfficeFileType(file: FileItem): OfficeFileType | null {
+  const lowerName = file.name.toLowerCase();
+  if (file.mimeType === DOCX_MIME || lowerName.endsWith('.docx')) return 'docx';
+  if (file.mimeType === XLSX_MIME || lowerName.endsWith('.xlsx')) return 'xlsx';
+  if (file.mimeType === PPTX_MIME || lowerName.endsWith('.pptx')) return 'pptx';
+  return null;
+}
+
 export const FilePreviewDialog: React.FC<FilePreviewDialogProps> = ({
   file,
   open,
@@ -34,74 +50,141 @@ export const FilePreviewDialog: React.FC<FilePreviewDialogProps> = ({
   onDeleteRequest,
 }) => {
   const [downloadUrl, setDownloadUrl] = useState<string | null>(null);
+  const [blobUrl, setBlobUrl] = useState<string | null>(null);
+  const [officeBuffer, setOfficeBuffer] = useState<ArrayBuffer | null>(null);
   const [textContent, setTextContent] = useState<string | null>(null);
-  const [textFetchError, setTextFetchError] = useState<string | null>(null);
-  const [isLoadingUrl, setIsLoadingUrl] = useState(false);
+  const [previewError, setPreviewError] = useState<string | null>(null);
+  const [isLoadingPreview, setIsLoadingPreview] = useState(false);
 
   useEffect(() => {
     if (!open || !file) {
       setDownloadUrl(null);
+      setBlobUrl(null);
+      setOfficeBuffer(null);
       setTextContent(null);
-      setTextFetchError(null);
+      setPreviewError(null);
       return;
     }
 
     let isMounted = true;
-    const fetchUrlAndContent = async () => {
-      setIsLoadingUrl(true);
-      try {
-        const data = await fileApi.getDownloadUrl(file.id);
-        if (!isMounted) return;
-        setDownloadUrl(data.downloadUrl);
+    let createdObjectUrl: string | null = null;
 
-        // If it's a plain text, markdown, csv, json, html, or code file, fetch the content to preview it
-        const lowerName = file.name.toLowerCase();
-        const isTextLike =
-          file.mimeType.startsWith('text/') ||
+    const loadPreview = async () => {
+      setIsLoadingPreview(true);
+      setPreviewError(null);
+      setBlobUrl(null);
+      setOfficeBuffer(null);
+      setTextContent(null);
+
+      const lowerName = file.name.toLowerCase();
+      const officeType = getOfficeFileType(file);
+      const isImage =
+        file.mimeType.startsWith('image/') ||
+        ['.png', '.svg', '.jpg', '.jpeg', '.webp', '.gif', '.bmp', '.ico'].some(
+          (ext) => lowerName.endsWith(ext)
+        );
+      const isPdf =
+        file.mimeType === 'application/pdf' || lowerName.endsWith('.pdf');
+      const isVideo = file.mimeType.startsWith('video/');
+      const isAudio = file.mimeType.startsWith('audio/');
+      const isTextLike =
+        !officeType &&
+        !isImage &&
+        !isPdf &&
+        !isVideo &&
+        !isAudio &&
+        (file.mimeType.startsWith('text/') ||
           file.mimeType === 'application/json' ||
           file.mimeType === 'application/javascript' ||
           file.mimeType === 'application/csv' ||
-          ['.md', '.markdown', '.txt', '.csv', '.json', '.html', '.htm', '.ts', '.tsx', '.js', '.jsx', '.css', '.xml', '.yaml', '.yml'].some(
-            (ext) => lowerName.endsWith(ext)
-          );
+          [
+            '.md',
+            '.markdown',
+            '.txt',
+            '.csv',
+            '.json',
+            '.html',
+            '.htm',
+            '.ts',
+            '.tsx',
+            '.js',
+            '.jsx',
+            '.css',
+            '.xml',
+            '.yaml',
+            '.yml',
+          ].some((ext) => lowerName.endsWith(ext)));
 
-        if (isTextLike && file.size < 1024 * 1024 * 2) {
-          // Under 2MB
-          try {
-            const text = await fileApi.getFileContent(file.id);
-            if (isMounted) setTextContent(text);
-          } catch (err) {
-            if (isMounted) {
-              setTextFetchError(extractErrorMessage(err));
-            }
-          }
+      // Fetch presigned downloadUrl in parallel (used for Download button & video/audio)
+      const downloadPromise = fileApi
+        .getDownloadUrl(file.id)
+        .then((data) => {
+          if (isMounted) setDownloadUrl(data.downloadUrl);
+          return data.downloadUrl;
+        })
+        .catch(() => null);
+
+      try {
+        if (officeType) {
+          const buffer = await fileApi.getFileArrayBuffer(file.id);
+          if (isMounted) setOfficeBuffer(buffer);
+        } else if (isImage || isPdf) {
+          const rawBlob = await fileApi.getFileBlob(file.id);
+          const typedBlob =
+            isPdf && rawBlob.type !== 'application/pdf'
+              ? new Blob([rawBlob], { type: 'application/pdf' })
+              : rawBlob;
+          createdObjectUrl = URL.createObjectURL(typedBlob);
+          if (isMounted) setBlobUrl(createdObjectUrl);
+        } else if (isTextLike && file.size < 1024 * 1024 * 2) {
+          const text = await fileApi.getFileContent(file.id);
+          if (isMounted) setTextContent(text);
+        } else {
+          await downloadPromise;
         }
       } catch (err) {
-        toast.error(extractErrorMessage(err));
+        if (isMounted) {
+          const msg = extractErrorMessage(err);
+          setPreviewError(msg);
+          toast.error(msg);
+        }
       } finally {
-        if (isMounted) setIsLoadingUrl(false);
+        await downloadPromise;
+        if (isMounted) setIsLoadingPreview(false);
       }
     };
 
-    fetchUrlAndContent();
+    loadPreview();
 
     return () => {
       isMounted = false;
+      if (createdObjectUrl) {
+        URL.revokeObjectURL(createdObjectUrl);
+      }
     };
   }, [open, file]);
 
   if (!file) return null;
 
-  const isImage = file.mimeType.startsWith('image/');
+  const lowerName = file.name.toLowerCase();
+  const officeType = getOfficeFileType(file);
+  const isImage =
+    file.mimeType.startsWith('image/') ||
+    ['.png', '.svg', '.jpg', '.jpeg', '.webp', '.gif', '.bmp', '.ico'].some(
+      (ext) => lowerName.endsWith(ext)
+    );
+  const isPdf =
+    file.mimeType === 'application/pdf' || lowerName.endsWith('.pdf');
   const isVideo = file.mimeType.startsWith('video/');
   const isAudio = file.mimeType.startsWith('audio/');
-  const isPdf = file.mimeType === 'application/pdf' || file.name.endsWith('.pdf');
 
   const handleDownload = () => {
     if (downloadUrl) {
       window.open(downloadUrl, '_blank');
     }
   };
+
+  const mediaSrc = blobUrl || downloadUrl;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -112,7 +195,10 @@ export const FilePreviewDialog: React.FC<FilePreviewDialogProps> = ({
         <DialogHeader className="pb-3 border-b shrink-0">
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0 flex-1">
-              <DialogTitle className="text-sm font-semibold truncate" title={file.name}>
+              <DialogTitle
+                className="text-sm font-semibold truncate"
+                title={file.name}
+              >
                 {file.name}
               </DialogTitle>
               <p className="text-[11px] text-muted-foreground pt-0.5">
@@ -128,7 +214,8 @@ export const FilePreviewDialog: React.FC<FilePreviewDialogProps> = ({
                 disabled={!downloadUrl}
                 className="h-8 text-xs gap-1.5"
               >
-                <Download className="h-3.5 w-3.5" /> <span className="hidden xs:inline">Download</span>
+                <Download className="h-3.5 w-3.5" />{' '}
+                <span className="hidden xs:inline">Download</span>
               </Button>
               {onDeleteRequest && (
                 <Button
@@ -160,30 +247,32 @@ export const FilePreviewDialog: React.FC<FilePreviewDialogProps> = ({
 
         {/* Preview Area */}
         <div className="flex-1 min-h-0 w-full pt-3 flex flex-col overflow-hidden">
-          {isLoadingUrl ? (
+          {isLoadingPreview ? (
             <div className="flex-1 flex flex-col items-center justify-center gap-2 text-muted-foreground">
               <Loader2 className="h-6 w-6 animate-spin" />
               <span className="text-xs">Loading preview...</span>
             </div>
-          ) : !downloadUrl ? (
-            <div className="flex-1 flex items-center justify-center text-xs text-muted-foreground">
-              Failed to load preview URL.
-            </div>
-          ) : isImage ? (
+          ) : officeType && officeBuffer ? (
+            <OfficeFilePreview
+              arrayBuffer={officeBuffer}
+              fileType={officeType}
+              fileName={file.name}
+            />
+          ) : isImage && mediaSrc ? (
             <div className="flex-1 min-h-0 w-full flex items-center justify-center overflow-auto">
               <img
-                src={downloadUrl}
+                src={mediaSrc}
                 alt={file.name}
                 className="max-h-full max-w-full object-contain rounded-md"
               />
             </div>
-          ) : isPdf ? (
+          ) : isPdf && mediaSrc ? (
             <iframe
-              src={downloadUrl}
+              src={mediaSrc}
               title={file.name}
               className="w-full flex-1 min-h-0 rounded-md border"
             />
-          ) : isVideo ? (
+          ) : isVideo && downloadUrl ? (
             <div className="flex-1 min-h-0 w-full flex items-center justify-center overflow-auto">
               <video
                 controls
@@ -191,7 +280,7 @@ export const FilePreviewDialog: React.FC<FilePreviewDialogProps> = ({
                 className="max-h-full max-w-full rounded-md"
               />
             </div>
-          ) : isAudio ? (
+          ) : isAudio && downloadUrl ? (
             <div className="flex-1 flex items-center justify-center">
               <div className="w-full max-w-md p-6 text-center space-y-4">
                 <FileAudio className="h-12 w-12 text-muted-foreground mx-auto" />
@@ -211,9 +300,11 @@ export const FilePreviewDialog: React.FC<FilePreviewDialogProps> = ({
                 <File className="h-10 w-10" />
               </div>
               <div>
-                <p className="text-sm font-medium text-foreground">{file.name}</p>
+                <p className="text-sm font-medium text-foreground">
+                  {file.name}
+                </p>
                 <p className="text-xs text-muted-foreground mt-0.5 max-w-md">
-                  {textFetchError ||
+                  {previewError ||
                     `Preview not available for this file type (${file.mimeType})`}
                 </p>
               </div>
@@ -221,6 +312,7 @@ export const FilePreviewDialog: React.FC<FilePreviewDialogProps> = ({
                 variant="outline"
                 size="sm"
                 onClick={handleDownload}
+                disabled={!downloadUrl}
                 className="text-xs gap-1.5"
               >
                 <Download className="h-3.5 w-3.5" /> Download to view
