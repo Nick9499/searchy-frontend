@@ -23,6 +23,8 @@ import type {
   ChatModelOption,
   ChatConversation,
   PersistedChatMessage,
+  AiUsageRange,
+  AiUsageResponse,
 } from '@/types';
 import {
   http,
@@ -551,6 +553,18 @@ export const chatApi = {
     const res = await api.delete<{ message: string }>(
       `/api/chat/conversations/${id}`
     );
+    return res.data;
+  },
+};
+
+export const aiUsageApi = {
+  // GET /api/ai/usage
+  getUsage: async (params?: {
+    range?: AiUsageRange;
+    page?: number;
+    limit?: number;
+  }) => {
+    const res = await api.get<AiUsageResponse>('/api/ai/usage', { params });
     return res.data;
   },
 };

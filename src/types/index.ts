@@ -226,3 +226,62 @@ export type ChatStreamEvent =
   | { type: 'sources'; sources: ChatSource[] }
   | { type: 'done'; finishReason: string }
   | { type: 'error'; message: string };
+
+export type AiUsageRange = '7d' | '30d' | '90d';
+
+export interface AiUsageSummary {
+  totalRequests: number;
+  todayRequests: number;
+  weekRequests: number;
+  successRate: number;
+  avgLatencyMs: number;
+  topFeature: string | null;
+  topModel: string | null;
+}
+
+export interface AiUsageDailyPoint {
+  date: string;
+  total: number;
+  chat: number;
+  tools: number;
+}
+
+export interface AiUsageFeatureItem {
+  name: string;
+  count: number;
+}
+
+export interface AiUsageModelItem {
+  model: string;
+  provider: string;
+  count: number;
+}
+
+export interface AiUsageLogItem {
+  id: string;
+  conversationId: string | null;
+  feature: string;
+  model: string;
+  provider: string;
+  status: 'success' | 'error';
+  latencyMs: number | null;
+  metadata: Record<string, unknown> | null;
+  createdAt: string;
+}
+
+export interface AiUsagePagination {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+}
+
+export interface AiUsageResponse {
+  range: AiUsageRange;
+  summary: AiUsageSummary;
+  dailySeries: AiUsageDailyPoint[];
+  byFeature: AiUsageFeatureItem[];
+  byModel: AiUsageModelItem[];
+  recentLogs: AiUsageLogItem[];
+  pagination: AiUsagePagination;
+}

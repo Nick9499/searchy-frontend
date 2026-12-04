@@ -12,6 +12,7 @@ import { AppSidebar } from '@/components/dashboard/AppSidebar';
 import { DrivePage } from '@/pages/DrivePage';
 import { TrashPage } from '@/pages/TrashPage';
 import { SettingsPage } from '@/pages/SettingsPage';
+import { AiUsagePage } from '@/pages/AiUsagePage';
 import { OrganizationsPage } from '@/pages/OrganizationsPage';
 import { OrganizationDetailPage } from '@/pages/OrganizationDetailPage';
 import { ChatPage } from '@/pages/ChatPage';
@@ -178,6 +179,12 @@ const settingsRoute = createRoute({
   component: SettingsPage,
 });
 
+const aiUsageRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/settings/usage',
+  component: AiUsagePage,
+});
+
 const organizationsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/organizations',
@@ -222,6 +229,7 @@ const routeTree = rootRoute.addChildren([
   indexRoute,
   trashRoute,
   settingsRoute,
+  aiUsageRoute,
   organizationsRoute,
   organizationDetailRoute,
   chatRoute,
