@@ -26,8 +26,8 @@ export const OfficeFilePreview: React.FC<OfficeFilePreviewProps> = ({
   const [isRendering, setIsRendering] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // DOCX state
-  const [docxHtml, setDocxHtml] = useState<string>('');
+  // DOCX ref
+  const docxContainerRef = useRef<HTMLDivElement>(null);
 
   // XLSX state
   const [sheetNames, setSheetNames] = useState<string[]>([]);
@@ -47,7 +47,6 @@ export const OfficeFilePreview: React.FC<OfficeFilePreviewProps> = ({
     const renderOfficeFile = async () => {
       setIsRendering(true);
       setError(null);
-      setDocxHtml('');
       setSheetNames([]);
       setSheetsData({});
       setActiveSheet('');
@@ -56,16 +55,18 @@ export const OfficeFilePreview: React.FC<OfficeFilePreviewProps> = ({
 
       try {
         if (fileType === 'docx') {
-          const mammoth = await import('mammoth');
-          const result = await mammoth.convertToHtml({
-            arrayBuffer: arrayBuffer.slice(0),
-          });
-          if (cancelled) return;
-          const sanitized = result.value.replace(
-            /<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi,
-            ''
+          const { renderAsync } = await import('docx-preview');
+          if (cancelled || !docxContainerRef.current) return;
+          docxContainerRef.current.innerHTML = '';
+          await renderAsync(
+            arrayBuffer.slice(0),
+            docxContainerRef.current,
+            undefined,
+            {
+              inWrapper: true,
+              ignoreWidth: false,
+            }
           );
-          setDocxHtml(sanitized);
         } else if (fileType === 'xlsx') {
           const XLSX = await import('xlsx');
           const workbook = XLSX.read(arrayBuffer.slice(0), { type: 'array' });
@@ -265,28 +266,27 @@ export const OfficeFilePreview: React.FC<OfficeFilePreviewProps> = ({
     );
   }
 
-  if (isRendering) {
+  if (fileType === 'docx') {
     return (
-      <div className="flex-1 flex flex-col items-center justify-center gap-2 text-muted-foreground">
-        <Loader2 className="h-5 w-5 animate-spin" />
-        <span className="text-xs">Rendering document...</span>
+      <div className="relative flex-1 min-h-0 w-full flex flex-col overflow-hidden rounded-lg border bg-white text-slate-900">
+        {isRendering && (
+          <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-background/80 text-muted-foreground">
+            <Loader2 className="h-5 w-5 animate-spin" />
+            <span className="text-xs">Rendering document...</span>
+          </div>
+        )}
+        <div className="flex-1 min-h-0 w-full overflow-auto">
+          <div ref={docxContainerRef} className="min-w-fit" />
+        </div>
       </div>
     );
   }
 
-  if (fileType === 'docx') {
+  if (isRendering) {
     return (
-      <div className="flex-1 min-h-0 w-full overflow-auto rounded-lg border bg-card p-6">
-        {docxHtml ? (
-          <div
-            className="max-w-3xl mx-auto text-foreground [&_h1]:text-xl [&_h1]:font-bold [&_h1]:mb-3 [&_h2]:text-lg [&_h2]:font-semibold [&_h2]:mt-5 [&_h2]:mb-2 [&_h3]:text-base [&_h3]:font-semibold [&_h3]:mt-4 [&_h3]:mb-1.5 [&_p]:text-sm [&_p]:leading-relaxed [&_p]:mb-3 [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:mb-3 [&_ol]:list-decimal [&_ol]:pl-5 [&_ol]:mb-3 [&_li]:text-sm [&_li]:mb-1 [&_table]:w-full [&_table]:border-collapse [&_table]:my-4 [&_th]:border [&_th]:border-border [&_th]:bg-muted/50 [&_th]:px-3 [&_th]:py-1.5 [&_th]:text-left [&_th]:text-xs [&_th]:font-semibold [&_td]:border [&_td]:border-border [&_td]:px-3 [&_td]:py-1.5 [&_td]:text-xs [&_a]:underline [&_a]:text-primary"
-            dangerouslySetInnerHTML={{ __html: docxHtml }}
-          />
-        ) : (
-          <p className="text-xs text-muted-foreground text-center py-8">
-            This document has no readable content.
-          </p>
-        )}
+      <div className="flex-1 flex flex-col items-center justify-center gap-2 text-muted-foreground">
+        <Loader2 className="h-5 w-5 animate-spin" />
+        <span className="text-xs">Rendering spreadsheet...</span>
       </div>
     );
   }

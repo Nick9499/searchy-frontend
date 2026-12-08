@@ -1,7 +1,12 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { organizationApi, extractErrorMessage } from '@/lib/api';
-import type { OrganizationWithDetails, UserRole } from '@/types';
+import type {
+  OrganizationWithDetails,
+  SubscriptionPlan,
+  SubscriptionStatus,
+  UserRole,
+} from '@/types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -27,6 +32,7 @@ import {
   Loader2,
   RefreshCw,
   UserPlus,
+  Gauge,
 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -49,11 +55,22 @@ export const OrganizationDetailPage: React.FC = () => {
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
+  // Plan state
+  const [selectedPlan, setSelectedPlan] = useState<SubscriptionPlan>('free');
+  const [selectedPlanStatus, setSelectedPlanStatus] =
+    useState<SubscriptionStatus>('active');
+  const [isUpdatingPlan, setIsUpdatingPlan] = useState(false);
+
   const fetchOrganization = useCallback(async () => {
     setIsLoading(true);
     try {
       const data = await organizationApi.getOrganization(orgId);
       setOrg(data);
+      const initialPlan = data.subscription?.plan ?? data.plan ?? 'free';
+      const initialStatus =
+        data.subscription?.status ?? data.status ?? 'active';
+      setSelectedPlan(initialPlan);
+      setSelectedPlanStatus(initialStatus);
     } catch (err) {
       toast.error(extractErrorMessage(err));
     } finally {
@@ -120,6 +137,35 @@ export const OrganizationDetailPage: React.FC = () => {
         setIsGoogleDriveEnabled(previousEnabled);
       }
       toast.error(extractErrorMessage(err));
+    }
+  };
+
+  const handleUpdatePlan = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!org) return;
+    setIsUpdatingPlan(true);
+    try {
+      const res = await organizationApi.updatePlan(org.id, {
+        plan: selectedPlan,
+        status: selectedPlanStatus,
+      });
+      setOrg((prev) =>
+        prev
+          ? {
+              ...prev,
+              plan: res.subscription.plan,
+              status: res.subscription.status,
+              subscription: res.subscription,
+            }
+          : prev
+      );
+      toast.success(
+        `Updated ${org.name} plan to ${selectedPlan.toUpperCase()} (${selectedPlanStatus})`
+      );
+    } catch (err) {
+      toast.error(extractErrorMessage(err));
+    } finally {
+      setIsUpdatingPlan(false);
     }
   };
 
@@ -257,6 +303,76 @@ export const OrganizationDetailPage: React.FC = () => {
               Refresh
             </Button>
           </div>
+
+          {/* Subscription & AI Plan Card */}
+          <Card className="shadow-none">
+            <CardHeader className="pb-3 pt-5 px-5">
+              <div className="flex items-center gap-2">
+                <Gauge className="h-4 w-4 text-primary" />
+                <CardTitle className="text-sm font-semibold">
+                  Subscription & AI Plan
+                </CardTitle>
+              </div>
+              <CardDescription className="text-xs">
+                Switch this organization&apos;s AI tier (Free, Pro, Team) and subscription status.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="px-5 pb-5">
+              <form
+                onSubmit={handleUpdatePlan}
+                className="flex flex-col sm:flex-row sm:items-end gap-3"
+              >
+                <div className="flex-1 space-y-1.5">
+                  <Label htmlFor="org-plan-select" className="text-xs">
+                    Plan Tier
+                  </Label>
+                  <select
+                    id="org-plan-select"
+                    value={selectedPlan}
+                    onChange={(e) =>
+                      setSelectedPlan(e.target.value as SubscriptionPlan)
+                    }
+                    className="w-full h-8 px-2.5 text-xs rounded-md border border-input bg-background text-foreground shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"
+                  >
+                    <option value="free">Free (15/day · 60/week)</option>
+                    <option value="pro">Pro (100/day · 500/week · All Models)</option>
+                    <option value="team">Team (300/day · 1500/week · All Models)</option>
+                  </select>
+                </div>
+
+                <div className="sm:w-44 space-y-1.5">
+                  <Label htmlFor="org-plan-status" className="text-xs">
+                    Status
+                  </Label>
+                  <select
+                    id="org-plan-status"
+                    value={selectedPlanStatus}
+                    onChange={(e) =>
+                      setSelectedPlanStatus(e.target.value as SubscriptionStatus)
+                    }
+                    className="w-full h-8 px-2.5 text-xs rounded-md border border-input bg-background text-foreground shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"
+                  >
+                    <option value="active">Active</option>
+                    <option value="trialing">Trialing</option>
+                    <option value="past_due">Past Due</option>
+                    <option value="canceled">Canceled</option>
+                  </select>
+                </div>
+
+                <Button
+                  type="submit"
+                  size="sm"
+                  disabled={isUpdatingPlan}
+                  className="h-8 text-xs gap-1.5 shrink-0"
+                >
+                  {isUpdatingPlan && (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  )}
+                  <span>Save Plan</span>
+                </Button>
+              </form>
+            </CardContent>
+          </Card>
 
           {/* Features & Integrations Card */}
           <Card className="shadow-none">

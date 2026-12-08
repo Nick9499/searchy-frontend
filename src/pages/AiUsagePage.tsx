@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { aiUsageApi, extractErrorMessage } from '@/lib/api';
-import type { AiUsageRange, AiUsageResponse } from '@/types';
+import type { AiUsageRange, AiUsageResponse, UserAiLimitsResponse } from '@/types';
 import {
   Card,
   CardContent,
@@ -13,6 +13,7 @@ import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Link } from '@tanstack/react-router';
 import { ActivityHeatmap } from '@/components/usage/ActivityHeatmap';
+import { AiUsageLimitsCard } from '@/components/usage/AiUsageLimitsCard';
 import {
   ResponsiveContainer,
   AreaChart,
@@ -97,7 +98,9 @@ export const AiUsagePage: React.FC = () => {
   const [range, setRange] = useState<AiUsageRange>('30d');
   const [page, setPage] = useState(1);
   const [data, setData] = useState<AiUsageResponse | null>(null);
+  const [limits, setLimits] = useState<UserAiLimitsResponse | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [isLoadingLimits, setIsLoadingLimits] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
 
   const fetchUsage = useCallback(
@@ -106,15 +109,23 @@ export const AiUsagePage: React.FC = () => {
         setIsRefreshing(true);
       } else {
         setIsLoading(true);
+        setIsLoadingLimits(true);
       }
 
       try {
-        const res = await aiUsageApi.getUsage({ range, page, limit: 20 });
-        setData(res);
+        const [usageRes, limitsRes] = await Promise.all([
+          aiUsageApi.getUsage({ range, page, limit: 20 }),
+          aiUsageApi.getLimits().catch(() => null),
+        ]);
+        setData(usageRes);
+        if (limitsRes) {
+          setLimits(limitsRes);
+        }
       } catch (err) {
         toast.error(extractErrorMessage(err));
       } finally {
         setIsLoading(false);
+        setIsLoadingLimits(false);
         setIsRefreshing(false);
       }
     },
@@ -196,6 +207,9 @@ export const AiUsagePage: React.FC = () => {
           </Button>
         </div>
       </div>
+
+      {/* Claude-Style Plan & Usage Limits */}
+      <AiUsageLimitsCard limits={limits} isLoading={isLoadingLimits} />
 
       {/* KPI Summary Cards */}
       {isLoading && !data ? (

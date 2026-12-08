@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { organizationApi, extractErrorMessage } from '@/lib/api';
-import type { OrganizationDetails } from '@/types';
+import type { OrganizationDetails, SubscriptionPlan } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -50,6 +50,7 @@ export const OrganizationsPage: React.FC = () => {
     null
   );
   const [isDeleting, setIsDeleting] = useState(false);
+  const [updatingPlanOrgId, setUpdatingPlanOrgId] = useState<string | null>(null);
 
   // Fetch all organizations
   const fetchOrganizations = useCallback(async () => {
@@ -130,6 +131,34 @@ export const OrganizationsPage: React.FC = () => {
       toast.error(extractErrorMessage(err));
     } finally {
       setIsDeleting(false);
+    }
+  };
+
+  // Update organization plan
+  const handleUpdateOrgPlan = async (
+    org: OrganizationDetails,
+    plan: SubscriptionPlan
+  ) => {
+    setUpdatingPlanOrgId(org.id);
+    try {
+      const res = await organizationApi.updatePlan(org.id, { plan });
+      setOrganizations((prev) =>
+        prev.map((item) =>
+          item.id === org.id
+            ? {
+                ...item,
+                plan: res.subscription.plan,
+                status: res.subscription.status,
+                subscription: res.subscription,
+              }
+            : item
+        )
+      );
+      toast.success(`Updated "${org.name}" to ${plan.toUpperCase()} plan`);
+    } catch (err) {
+      toast.error(extractErrorMessage(err));
+    } finally {
+      setUpdatingPlanOrgId(null);
     }
   };
 
@@ -322,8 +351,30 @@ export const OrganizationsPage: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* Right: Actions */}
-                  <div className="flex items-center gap-2 justify-end shrink-0">
+                  {/* Right: Plan Selector & Actions */}
+                  <div className="flex items-center gap-2 justify-end shrink-0 flex-wrap">
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-[11px] text-muted-foreground">
+                        Plan:
+                      </span>
+                      <select
+                        aria-label={`Plan for ${org.name}`}
+                        value={org.subscription?.plan ?? org.plan ?? 'free'}
+                        disabled={updatingPlanOrgId === org.id}
+                        onChange={(e) =>
+                          handleUpdateOrgPlan(
+                            org,
+                            e.target.value as SubscriptionPlan
+                          )
+                        }
+                        className="h-8 px-2 text-xs rounded-md border border-input bg-background text-foreground shadow-xs focus:outline-none focus:ring-1 focus:ring-ring disabled:opacity-60"
+                      >
+                        <option value="free">Free</option>
+                        <option value="pro">Pro</option>
+                        <option value="team">Team</option>
+                      </select>
+                    </div>
+
                     <Button
                       variant="outline"
                       size="sm"

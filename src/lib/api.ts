@@ -15,6 +15,8 @@ import type {
   CreateOrgPayload,
   UpdateOrgSettingsPayload,
   AssignUserOrgPayload,
+  UpdateOrgPlanPayload,
+  OrgSubscription,
   OrgSettingsData,
   OrganizationMember,
   OrgInvite,
@@ -25,6 +27,7 @@ import type {
   PersistedChatMessage,
   AiUsageRange,
   AiUsageResponse,
+  UserAiLimitsResponse,
 } from '@/types';
 import {
   http,
@@ -497,6 +500,15 @@ export const organizationApi = {
     return res.data;
   },
 
+  // PATCH /api/admin/organizations/:orgId/plan
+  updatePlan: async (orgId: string, data: UpdateOrgPlanPayload) => {
+    const res = await api.patch<{
+      message: string;
+      subscription: OrgSubscription;
+    }>(`/api/admin/organizations/${orgId}/plan`, data);
+    return res.data;
+  },
+
   // DELETE /api/admin/organizations/:orgId
   deleteOrganization: async (orgId: string) => {
     const res = await api.delete<{ message: string }>(
@@ -565,6 +577,12 @@ export const aiUsageApi = {
     limit?: number;
   }) => {
     const res = await api.get<AiUsageResponse>('/api/ai/usage', { params });
+    return res.data;
+  },
+
+  // GET /api/ai/limits
+  getLimits: async () => {
+    const res = await api.get<UserAiLimitsResponse>('/api/ai/limits');
     return res.data;
   },
 };

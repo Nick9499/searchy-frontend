@@ -99,6 +99,41 @@ export interface CloudImportResponse {
   jobId: string;
 }
 
+export type SubscriptionPlan = 'free' | 'pro' | 'team';
+
+export type SubscriptionStatus = 'active' | 'trialing' | 'past_due' | 'canceled';
+
+export interface OrgSubscription {
+  id?: string;
+  orgId?: string;
+  plan: SubscriptionPlan;
+  status: SubscriptionStatus;
+  createdAt?: string | null;
+  updatedAt?: string | null;
+}
+
+export interface UpdateOrgPlanPayload {
+  plan: SubscriptionPlan;
+  status?: SubscriptionStatus;
+}
+
+export interface UsageWindowStatus {
+  used: number;
+  limit: number;
+  remaining: number;
+  percentage: number;
+  resetsAt: string;
+}
+
+export interface UserAiLimitsResponse {
+  plan: SubscriptionPlan;
+  planLabel: string;
+  status: SubscriptionStatus;
+  daily: UsageWindowStatus;
+  weekly: UsageWindowStatus;
+  allowedModels: string[];
+}
+
 export interface OrgSettingsData {
   id: string;
   orgId: string;
@@ -114,6 +149,9 @@ export interface OrganizationDetails {
   createdAt: string;
   updatedAt: string;
   settings: OrgSettingsData | null;
+  subscription?: OrgSubscription | null;
+  plan?: SubscriptionPlan;
+  status?: SubscriptionStatus;
   memberCount: number;
 }
 
@@ -132,6 +170,9 @@ export interface OrganizationWithDetails {
   createdAt: string;
   updatedAt: string;
   settings: OrgSettingsData | null;
+  subscription?: OrgSubscription | null;
+  plan?: SubscriptionPlan;
+  status?: SubscriptionStatus;
   users: OrganizationMember[];
 }
 

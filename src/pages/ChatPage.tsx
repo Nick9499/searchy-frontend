@@ -1,18 +1,34 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { streamChat } from '@/lib/streamChat';
-import { chatApi, fileApi, extractErrorMessage } from '@/lib/api';
+import {
+  chatApi,
+  fileApi,
+  aiUsageApi,
+  ApiError,
+  extractErrorMessage,
+} from '@/lib/api';
 import type {
   ChatMessage,
   ChatModelOption,
   FileItem,
   PersistedChatMessage,
+  SubscriptionPlan,
+  UserAiLimitsResponse,
 } from '@/types';
 import {
   ChatMessageBubble,
   type UiChatMessage,
 } from '@/components/chat/ChatMessageBubble';
 import { FilePreviewDialog } from '@/components/common/FilePreviewDialog';
+import {
+  AiUsageLimitsMeters,
+  formatDailyReset,
+  formatWeeklyReset,
+  getBarColorClass,
+  getPlanBadgeClass,
+} from '@/components/usage/AiUsageLimitsCard';
+import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -42,6 +58,9 @@ import {
   History,
   Plus,
   Loader2,
+  Lock,
+  Gauge,
+  AlertTriangle,
 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -170,8 +189,30 @@ export const ChatPage: React.FC = () => {
     () => cachedModels ?? DEFAULT_MODELS
   );
   const [selectedModel, setSelectedModel] = useState<string>(getSavedModelId);
+  const [limits, setLimits] = useState<UserAiLimitsResponse | null>(null);
+  const [limitBlockedError, setLimitBlockedError] = useState<{
+    window: 'daily' | 'weekly';
+    message: string;
+    resetsAt: string;
+    plan?: SubscriptionPlan;
+  } | null>(null);
   const [isStreaming, setIsStreaming] = useState(false);
   const [previewFile, setPreviewFile] = useState<FileItem | null>(null);
+
+  const fetchLimits = useCallback(async () => {
+    try {
+      const res = await aiUsageApi.getLimits();
+      setLimits(res);
+      setLimitBlockedError((prev) => {
+        if (!prev) return null;
+        if (prev.window === 'daily' && res.daily.remaining > 0) return null;
+        if (prev.window === 'weekly' && res.weekly.remaining > 0) return null;
+        return prev;
+      });
+    } catch {
+      // Non-fatal: limits indicator simply stays hidden if endpoint unavailable
+    }
+  }, []);
 
   const abortControllerRef = useRef<AbortController | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -261,6 +302,27 @@ export const ChatPage: React.FC = () => {
       active = false;
     };
   }, []);
+
+  // Fetch user AI quota & model entitlements on mount
+  useEffect(() => {
+    fetchLimits();
+  }, [fetchLimits]);
+
+  // Fall back to 'auto' if saved model isn't allowed for current plan
+  useEffect(() => {
+    if (!limits?.allowedModels || limits.allowedModels.length === 0) return;
+    if (!limits.allowedModels.includes(selectedModel)) {
+      const fallback = limits.allowedModels.includes('auto')
+        ? 'auto'
+        : limits.allowedModels[0];
+      setSelectedModel(fallback);
+      try {
+        localStorage.setItem(CHAT_MODEL_STORAGE_KEY, fallback);
+      } catch {
+        // Ignore storage errors
+      }
+    }
+  }, [limits, selectedModel]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -430,6 +492,7 @@ export const ChatPage: React.FC = () => {
                     sources: event.sources,
                   };
                 case 'done':
+                  fetchLimits();
                   return {
                     ...msg,
                     isStreaming: false,
@@ -456,6 +519,47 @@ export const ChatPage: React.FC = () => {
       if (err?.name === 'AbortError') {
         return;
       }
+
+      if (err instanceof ApiError && err.status === 429) {
+        const data = (err.data || {}) as {
+          code?: string;
+          window?: 'daily' | 'weekly';
+          plan?: SubscriptionPlan;
+          resetsAt?: string;
+          message?: string;
+        };
+        if (data.code === 'AI_LIMIT_EXCEEDED' || err.status === 429) {
+          setMessages((prev) =>
+            prev.filter((m) => m.id !== userMsgId && m.id !== assistantMsgId)
+          );
+          if (!textOverride) {
+            setInput(trimmed);
+          }
+          setLimitBlockedError({
+            window: data.window === 'weekly' ? 'weekly' : 'daily',
+            message: data.message || err.message,
+            resetsAt: data.resetsAt || '',
+            plan: data.plan,
+          });
+          fetchLimits();
+          return;
+        }
+      }
+
+      if (err instanceof ApiError && err.status === 403) {
+        const errMsg = extractErrorMessage(err);
+        setMessages((prev) =>
+          prev.filter((m) => m.id !== userMsgId && m.id !== assistantMsgId)
+        );
+        if (!textOverride) {
+          setInput(trimmed);
+        }
+        toast.error(errMsg);
+        handleSelectModel('auto');
+        fetchLimits();
+        return;
+      }
+
       const errMsg = extractErrorMessage(err);
       toast.error(errMsg);
       setMessages((prev) =>
@@ -486,7 +590,9 @@ export const ChatPage: React.FC = () => {
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
-      sendMessage();
+      if (!isLimitBlocked) {
+        sendMessage();
+      }
     }
   };
 
@@ -506,142 +612,248 @@ export const ChatPage: React.FC = () => {
   const activeModelOption =
     models.find((m) => m.id === selectedModel) ?? models[0] ?? DEFAULT_MODELS[0];
 
-  const composer = (
-    <Card className="rounded-2xl border bg-card shadow-sm overflow-hidden focus-within:ring-1 focus-within:ring-ring transition-shadow">
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          sendMessage();
-        }}
-        className="flex flex-col"
-      >
-        <textarea
-          ref={textareaRef}
-          rows={isEmpty ? 2 : 1}
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          onKeyDown={handleKeyDown}
-          placeholder="How can I help you today?"
-          disabled={isStreaming}
-          className="w-full resize-none bg-transparent px-4 pt-3.5 pb-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none max-h-40 min-h-[44px] disabled:opacity-60"
-        />
+  const derivedLimitBlock = (() => {
+    if (limitBlockedError) {
+      const ts = limitBlockedError.resetsAt
+        ? new Date(limitBlockedError.resetsAt).getTime()
+        : NaN;
+      if (Number.isNaN(ts) || ts > Date.now()) {
+        return limitBlockedError;
+      }
+    }
+    if (limits && limits.weekly.remaining <= 0) {
+      return {
+        window: 'weekly' as const,
+        message: `Weekly AI limit reached (${limits.weekly.used}/${limits.weekly.limit}).`,
+        resetsAt: limits.weekly.resetsAt,
+        plan: limits.plan,
+      };
+    }
+    if (limits && limits.daily.remaining <= 0) {
+      return {
+        window: 'daily' as const,
+        message: `Daily AI limit reached (${limits.daily.used}/${limits.daily.limit}).`,
+        resetsAt: limits.daily.resetsAt,
+        plan: limits.plan,
+      };
+    }
+    return null;
+  })();
 
-        <div className="flex items-center justify-between gap-2 px-3 pb-2.5 pt-1">
-          <div className="flex items-center gap-1.5 flex-wrap">
-            {/* Model Selector */}
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
+  const isLimitBlocked = Boolean(derivedLimitBlock);
+
+  const limitBanner = derivedLimitBlock ? (
+    <div className="mb-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3.5 py-2.5 text-xs">
+      <div className="flex items-start sm:items-center gap-2.5 min-w-0">
+        <AlertTriangle className="h-4 w-4 text-amber-500 shrink-0 mt-0.5 sm:mt-0" />
+        <div className="min-w-0 space-y-0.5">
+          <p className="font-medium text-foreground">
+            {derivedLimitBlock.window === 'weekly'
+              ? 'Weekly message limit reached'
+              : 'Daily message limit reached'}
+          </p>
+          <p className="text-[11px] text-muted-foreground">
+            {derivedLimitBlock.resetsAt
+              ? derivedLimitBlock.window === 'weekly'
+                ? formatWeeklyReset(derivedLimitBlock.resetsAt)
+                : formatDailyReset(derivedLimitBlock.resetsAt)
+              : derivedLimitBlock.message}
+          </p>
+        </div>
+      </div>
+
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        asChild
+        className="h-7 px-2.5 text-[11px] shrink-0 self-start sm:self-auto"
+      >
+        <Link to="/settings/usage">View Usage</Link>
+      </Button>
+    </div>
+  ) : null;
+
+  const composer = (
+    <div>
+      {limitBanner}
+      <Card className="rounded-2xl border bg-card shadow-sm overflow-hidden focus-within:ring-1 focus-within:ring-ring transition-shadow">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!isLimitBlocked) {
+              sendMessage();
+            }
+          }}
+          className="flex flex-col"
+        >
+          <textarea
+            ref={textareaRef}
+            rows={isEmpty ? 2 : 1}
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            onKeyDown={handleKeyDown}
+            placeholder={
+              isLimitBlocked
+                ? 'AI limit reached — check reset time above'
+                : 'How can I help you today?'
+            }
+            disabled={isStreaming}
+            className="w-full resize-none bg-transparent px-4 pt-3.5 pb-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none max-h-40 min-h-[44px] disabled:opacity-60"
+          />
+
+          <div className="flex items-center justify-between gap-2 px-3 pb-2.5 pt-1">
+            <div className="flex items-center gap-1.5 flex-wrap">
+              {/* Model Selector */}
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    disabled={isStreaming}
+                    className="h-7 px-2.5 rounded-full border bg-muted/30 hover:bg-muted/50 text-[11px] font-medium text-foreground gap-1.5"
+                  >
+                    <Cpu className="h-3 w-3 text-muted-foreground" />
+                    <span className="max-w-[140px] truncate">
+                      {activeModelOption.label}
+                    </span>
+                    <ChevronDown className="h-3 w-3 text-muted-foreground" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start" className="w-72">
+                  <DropdownMenuLabel className="text-[11px] text-muted-foreground font-medium flex items-center justify-between">
+                    <span>Select Model</span>
+                    {limits && (
+                      <Badge
+                        variant="outline"
+                        className={cn(
+                          'text-[9px] px-1.5 py-0 h-4 uppercase font-semibold',
+                          getPlanBadgeClass(limits.plan)
+                        )}
+                      >
+                        {limits.planLabel}
+                      </Badge>
+                    )}
+                  </DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  {models.map((modelOption) => {
+                    const isSelected = modelOption.id === selectedModel;
+                    const isAllowed =
+                      !limits?.allowedModels ||
+                      limits.allowedModels.includes(modelOption.id);
+                    return (
+                      <DropdownMenuItem
+                        key={modelOption.id}
+                        disabled={!isAllowed}
+                        onClick={() => {
+                          if (isAllowed) {
+                            handleSelectModel(modelOption.id);
+                          }
+                        }}
+                        className={cn(
+                          'flex items-start justify-between gap-2 py-2 px-2.5',
+                          isAllowed
+                            ? 'cursor-pointer'
+                            : 'cursor-not-allowed opacity-60'
+                        )}
+                      >
+                        <div className="min-w-0 space-y-0.5">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="text-xs font-medium text-foreground truncate">
+                              {modelOption.label}
+                            </span>
+                            <Badge
+                              variant="outline"
+                              className="text-[9px] px-1.5 py-0 h-4 uppercase font-semibold tracking-wider shrink-0"
+                            >
+                              {modelOption.provider}
+                            </Badge>
+                            {!isAllowed && (
+                              <Badge
+                                variant="secondary"
+                                className="text-[9px] px-1.5 py-0 h-4 uppercase font-semibold gap-0.5 shrink-0"
+                              >
+                                <Lock className="h-2.5 w-2.5" />
+                                <span>Pro</span>
+                              </Badge>
+                            )}
+                          </div>
+                          <p className="text-[11px] text-muted-foreground leading-snug">
+                            {isAllowed
+                              ? modelOption.description
+                              : 'Requires a Pro or Team plan'}
+                          </p>
+                        </div>
+                        {isSelected && isAllowed && (
+                          <Check className="h-3.5 w-3.5 text-primary shrink-0 mt-0.5" />
+                        )}
+                      </DropdownMenuItem>
+                    );
+                  })}
+                </DropdownMenuContent>
+              </DropdownMenu>
+
+              <div className="inline-flex items-center gap-2 rounded-full border bg-muted/30 px-2.5 py-1">
+                <Globe className="h-3.5 w-3.5 text-muted-foreground" />
+                <Label
+                  htmlFor="toggle-web-search"
+                  className="text-[11px] font-medium text-muted-foreground cursor-pointer select-none"
+                >
+                  Web search
+                </Label>
+                <Switch
+                  id="toggle-web-search"
+                  checked={enableWebSearch}
+                  onCheckedChange={setEnableWebSearch}
+                  disabled={isStreaming}
+                  className="scale-90"
+                />
+              </div>
+
+              {!isEmpty && (
                 <Button
                   type="button"
                   variant="ghost"
                   size="sm"
-                  disabled={isStreaming}
-                  className="h-7 px-2.5 rounded-full border bg-muted/30 hover:bg-muted/50 text-[11px] font-medium text-foreground gap-1.5"
+                  onClick={handleNewChat}
+                  className="h-7 px-2.5 rounded-full text-[11px] text-muted-foreground hover:text-foreground gap-1.5"
+                  title="New chat"
                 >
-                  <Cpu className="h-3 w-3 text-muted-foreground" />
-                  <span className="max-w-[140px] truncate">
-                    {activeModelOption.label}
-                  </span>
-                  <ChevronDown className="h-3 w-3 text-muted-foreground" />
+                  <RotateCcw className="h-3 w-3" />
+                  <span>New chat</span>
                 </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="start" className="w-72">
-                <DropdownMenuLabel className="text-[11px] text-muted-foreground font-medium">
-                  Select Model
-                </DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                {models.map((modelOption) => {
-                  const isSelected = modelOption.id === selectedModel;
-                  return (
-                    <DropdownMenuItem
-                      key={modelOption.id}
-                      onClick={() => handleSelectModel(modelOption.id)}
-                      className="cursor-pointer flex items-start justify-between gap-2 py-2 px-2.5"
-                    >
-                      <div className="min-w-0 space-y-0.5">
-                        <div className="flex items-center gap-1.5">
-                          <span className="text-xs font-medium text-foreground truncate">
-                            {modelOption.label}
-                          </span>
-                          <Badge
-                            variant="outline"
-                            className="text-[9px] px-1.5 py-0 h-4 uppercase font-semibold tracking-wider shrink-0"
-                          >
-                            {modelOption.provider}
-                          </Badge>
-                        </div>
-                        <p className="text-[11px] text-muted-foreground leading-snug">
-                          {modelOption.description}
-                        </p>
-                      </div>
-                      {isSelected && (
-                        <Check className="h-3.5 w-3.5 text-primary shrink-0 mt-0.5" />
-                      )}
-                    </DropdownMenuItem>
-                  );
-                })}
-              </DropdownMenuContent>
-            </DropdownMenu>
-
-            <div className="inline-flex items-center gap-2 rounded-full border bg-muted/30 px-2.5 py-1">
-              <Globe className="h-3.5 w-3.5 text-muted-foreground" />
-              <Label
-                htmlFor="toggle-web-search"
-                className="text-[11px] font-medium text-muted-foreground cursor-pointer select-none"
-              >
-                Web search
-              </Label>
-              <Switch
-                id="toggle-web-search"
-                checked={enableWebSearch}
-                onCheckedChange={setEnableWebSearch}
-                disabled={isStreaming}
-                className="scale-90"
-              />
+              )}
             </div>
 
-            {!isEmpty && (
+            {isStreaming ? (
               <Button
                 type="button"
-                variant="ghost"
-                size="sm"
-                onClick={handleNewChat}
-                className="h-7 px-2.5 rounded-full text-[11px] text-muted-foreground hover:text-foreground gap-1.5"
-                title="New chat"
+                variant="destructive"
+                size="icon"
+                onClick={handleStop}
+                className="h-8 w-8 rounded-full shrink-0"
+                title="Stop generating"
+                aria-label="Stop generating"
               >
-                <RotateCcw className="h-3 w-3" />
-                <span>New chat</span>
+                <Square className="h-3.5 w-3.5 fill-current" />
+              </Button>
+            ) : (
+              <Button
+                type="submit"
+                size="icon"
+                disabled={!input.trim() || isLimitBlocked}
+                className="h-8 w-8 rounded-full shrink-0"
+                title={isLimitBlocked ? 'AI limit reached' : 'Send message'}
+                aria-label="Send message"
+              >
+                <ArrowUp className="h-4 w-4" />
               </Button>
             )}
           </div>
-
-          {isStreaming ? (
-            <Button
-              type="button"
-              variant="destructive"
-              size="icon"
-              onClick={handleStop}
-              className="h-8 w-8 rounded-full shrink-0"
-              title="Stop generating"
-              aria-label="Stop generating"
-            >
-              <Square className="h-3.5 w-3.5 fill-current" />
-            </Button>
-          ) : (
-            <Button
-              type="submit"
-              size="icon"
-              disabled={!input.trim()}
-              className="h-8 w-8 rounded-full shrink-0"
-              title="Send message"
-              aria-label="Send message"
-            >
-              <ArrowUp className="h-4 w-4" />
-            </Button>
-          )}
-        </div>
-      </form>
-    </Card>
+        </form>
+      </Card>
+    </div>
   );
 
   return (
@@ -659,6 +871,71 @@ export const ChatPage: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
+          {limits && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-8 px-2.5 text-xs gap-2 text-muted-foreground hover:text-foreground"
+                  title="View daily & weekly AI limits"
+                  aria-label="View AI usage limits"
+                >
+                  <Gauge className="h-3.5 w-3.5 shrink-0" />
+                  <span className="hidden xs:inline font-medium text-foreground">
+                    {limits.planLabel}
+                  </span>
+                  <span className="hidden sm:flex items-center gap-1.5 text-[11px] tabular-nums">
+                    <span className="h-1.5 w-10 rounded-full bg-muted overflow-hidden inline-block">
+                      <span
+                        className={cn(
+                          'block h-full rounded-full',
+                          getBarColorClass(limits.daily.percentage)
+                        )}
+                        style={{
+                          width: `${Math.min(100, Math.max(0, limits.daily.percentage))}%`,
+                        }}
+                      />
+                    </span>
+                    <span>
+                      {limits.daily.used}/{limits.daily.limit}
+                    </span>
+                  </span>
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-80 p-4 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-foreground">
+                    Usage & Limits
+                  </span>
+                  <Badge
+                    variant="outline"
+                    className={cn(
+                      'text-[9px] px-1.5 py-0 h-4 uppercase font-semibold',
+                      getPlanBadgeClass(limits.plan)
+                    )}
+                  >
+                    {limits.planLabel} Plan
+                  </Badge>
+                </div>
+
+                <AiUsageLimitsMeters limits={limits} compact />
+
+                <div className="pt-1 border-t flex items-center justify-between">
+                  <span className="text-[11px] text-muted-foreground">
+                    {limits.allowedModels.length} models unlocked
+                  </span>
+                  <Link
+                    to="/settings/usage"
+                    className="text-[11px] font-medium text-primary hover:underline"
+                  >
+                    Full dashboard
+                  </Link>
+                </div>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
           {!isEmpty && (
             <Button
               type="button"
@@ -720,6 +997,7 @@ export const ChatPage: React.FC = () => {
                   type="button"
                   variant="outline"
                   size="sm"
+                  disabled={isLimitBlocked}
                   onClick={() => sendMessage(prompt.label)}
                   className="rounded-full h-8 px-3 text-xs font-normal gap-1.5 bg-card/60 hover:bg-muted/50"
                 >

@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { Copy, Check, Code, Eye, Table as TableIcon } from 'lucide-react';
+import { MarkdownRenderer } from '@/components/common/MarkdownRenderer';
 
 export type PreviewFormat = 'md' | 'txt' | 'csv' | 'json' | 'html' | 'code';
 
@@ -78,173 +79,6 @@ function parseCsv(text: string): string[][] {
 
   return rows.filter((r) => r.some((cell) => cell.length > 0));
 }
-
-function renderInlineMarkdown(text: string): React.ReactNode[] {
-  const tokenRegex =
-    /(\[[^\]]+\]\(https?:\/\/[^)\s]+\)|`[^`]+`|\*\*[^*]+\*\*|\*[^*]+\*|https?:\/\/[^\s<)]+)/g;
-  const parts: React.ReactNode[] = [];
-  let lastIndex = 0;
-  let match: RegExpExecArray | null;
-
-  while ((match = tokenRegex.exec(text)) !== null) {
-    if (match.index > lastIndex) {
-      parts.push(text.slice(lastIndex, match.index));
-    }
-
-    const token = match[0];
-    const key = `${match.index}-${token.length}`;
-
-    if (token.startsWith('[')) {
-      const linkMatch = /^\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)$/.exec(token);
-      if (linkMatch) {
-        parts.push(
-          <a
-            key={key}
-            href={linkMatch[2]}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-primary underline underline-offset-2 hover:opacity-80"
-          >
-            {linkMatch[1]}
-          </a>
-        );
-      } else {
-        parts.push(token);
-      }
-    } else if (token.startsWith('http://') || token.startsWith('https://')) {
-      parts.push(
-        <a
-          key={key}
-          href={token}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-primary underline underline-offset-2 hover:opacity-80 break-all"
-        >
-          {token}
-        </a>
-      );
-    } else if (token.startsWith('`') && token.endsWith('`')) {
-      parts.push(
-        <code
-          key={key}
-          className="px-1.5 py-0.5 rounded bg-muted text-foreground font-mono text-[11px]"
-        >
-          {token.slice(1, -1)}
-        </code>
-      );
-    } else if (token.startsWith('**') && token.endsWith('**')) {
-      parts.push(
-        <strong key={key} className="font-semibold text-foreground">
-          {token.slice(2, -2)}
-        </strong>
-      );
-    } else if (token.startsWith('*') && token.endsWith('*')) {
-      parts.push(<em key={key}>{token.slice(1, -1)}</em>);
-    }
-
-    lastIndex = tokenRegex.lastIndex;
-  }
-
-  if (lastIndex < text.length) {
-    parts.push(text.slice(lastIndex));
-  }
-
-  return parts;
-}
-
-const MarkdownPreview: React.FC<{ content: string }> = ({ content }) => {
-  const blocks = content.split(/(```[\s\S]*?```)/g);
-
-  return (
-    <div className="space-y-2.5 text-xs sm:text-sm leading-relaxed text-foreground break-words">
-      {blocks.map((block, blockIdx) => {
-        if (block.startsWith('```') && block.endsWith('```')) {
-          const inner = block.slice(3, -3);
-          const firstNewline = inner.indexOf('\n');
-          const code = firstNewline >= 0 ? inner.slice(firstNewline + 1) : inner;
-          return (
-            <pre
-              key={blockIdx}
-              className="p-3 rounded-lg border bg-muted/40 overflow-x-auto font-mono text-xs leading-normal"
-            >
-              <code>{code}</code>
-            </pre>
-          );
-        }
-
-        const lines = block.split('\n');
-        return (
-          <React.Fragment key={blockIdx}>
-            {lines.map((line, lineIdx) => {
-              const trimmed = line.trim();
-              if (!trimmed) return <div key={lineIdx} className="h-1.5" />;
-
-              if (/^---+$|^\*\*\*+$/.test(trimmed)) {
-                return <hr key={lineIdx} className="border-border my-2" />;
-              }
-              if (trimmed.startsWith('> ')) {
-                return (
-                  <blockquote
-                    key={lineIdx}
-                    className="border-l-2 border-primary/50 pl-3 text-muted-foreground italic"
-                  >
-                    {renderInlineMarkdown(trimmed.slice(2))}
-                  </blockquote>
-                );
-              }
-              if (trimmed.startsWith('### ')) {
-                return (
-                  <h3 key={lineIdx} className="font-semibold text-sm pt-1.5">
-                    {renderInlineMarkdown(trimmed.slice(4))}
-                  </h3>
-                );
-              }
-              if (trimmed.startsWith('## ')) {
-                return (
-                  <h2 key={lineIdx} className="font-semibold text-base pt-2 border-b pb-1">
-                    {renderInlineMarkdown(trimmed.slice(3))}
-                  </h2>
-                );
-              }
-              if (trimmed.startsWith('# ')) {
-                return (
-                  <h1 key={lineIdx} className="font-bold text-lg pt-2 border-b pb-1">
-                    {renderInlineMarkdown(trimmed.slice(2))}
-                  </h1>
-                );
-              }
-              if (/^[-*]\s+/.test(trimmed)) {
-                return (
-                  <div key={lineIdx} className="flex items-start gap-2 pl-1">
-                    <span className="mt-2 h-1.5 w-1.5 rounded-full bg-muted-foreground/70 shrink-0" />
-                    <span className="flex-1">
-                      {renderInlineMarkdown(trimmed.replace(/^[-*]\s+/, ''))}
-                    </span>
-                  </div>
-                );
-              }
-              const orderedMatch = /^(\d+\.)\s+(.*)$/.exec(trimmed);
-              if (orderedMatch) {
-                return (
-                  <div key={lineIdx} className="flex items-start gap-2 pl-1">
-                    <span className="text-muted-foreground font-medium shrink-0">
-                      {orderedMatch[1]}
-                    </span>
-                    <span className="flex-1">
-                      {renderInlineMarkdown(orderedMatch[2])}
-                    </span>
-                  </div>
-                );
-              }
-
-              return <p key={lineIdx}>{renderInlineMarkdown(line)}</p>;
-            })}
-          </React.Fragment>
-        );
-      })}
-    </div>
-  );
-};
 
 interface TextFilePreviewProps {
   content: string;
@@ -348,7 +182,10 @@ export const TextFilePreview: React.FC<TextFilePreviewProps> = ({
       {/* Content */}
       {format === 'md' && viewMode === 'rendered' ? (
         <div className="w-full flex-1 min-h-0 overflow-auto p-4 sm:p-5 bg-card rounded-md border">
-          <MarkdownPreview content={content} />
+          <MarkdownRenderer
+            content={content}
+            className="space-y-2.5 text-xs sm:text-sm leading-relaxed text-foreground break-words"
+          />
         </div>
       ) : format === 'html' && viewMode === 'rendered' ? (
         <iframe

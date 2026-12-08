@@ -3,6 +3,7 @@ import type { ChatSource, FileItem } from '@/types';
 import { formatBytes } from '@/lib/formatters';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { MarkdownRenderer } from '@/components/common/MarkdownRenderer';
 import {
   Sparkles,
   ChevronDown,
@@ -125,177 +126,6 @@ const TOOL_LABELS: Record<
   },
 };
 
-function renderInlineMarkdown(text: string): React.ReactNode[] {
-  const tokenRegex =
-    /(\[[^\]]+\]\(https?:\/\/[^)\s]+\)|`[^`]+`|\*\*[^*]+\*\*|\*[^*]+\*|https?:\/\/[^\s<)]+)/g;
-  const parts: React.ReactNode[] = [];
-  let lastIndex = 0;
-  let match: RegExpExecArray | null;
-
-  while ((match = tokenRegex.exec(text)) !== null) {
-    if (match.index > lastIndex) {
-      parts.push(text.slice(lastIndex, match.index));
-    }
-
-    const token = match[0];
-    const key = `${match.index}-${token.length}`;
-
-    if (token.startsWith('[')) {
-      const linkMatch = /^\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)$/.exec(token);
-      if (linkMatch) {
-        parts.push(
-          <a
-            key={key}
-            href={linkMatch[2]}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-foreground font-medium underline decoration-muted-foreground/50 underline-offset-4 hover:decoration-foreground transition-colors"
-          >
-            {linkMatch[1]}
-          </a>
-        );
-      } else {
-        parts.push(token);
-      }
-    } else if (token.startsWith('http://') || token.startsWith('https://')) {
-      parts.push(
-        <a
-          key={key}
-          href={token}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-foreground font-medium underline decoration-muted-foreground/50 underline-offset-4 hover:decoration-foreground break-all transition-colors"
-        >
-          {token}
-        </a>
-      );
-    } else if (token.startsWith('`') && token.endsWith('`')) {
-      parts.push(
-        <code
-          key={key}
-          className="px-1.5 py-0.5 rounded-md bg-muted/70 text-foreground font-mono text-[12px]"
-        >
-          {token.slice(1, -1)}
-        </code>
-      );
-    } else if (token.startsWith('**') && token.endsWith('**')) {
-      parts.push(
-        <strong key={key} className="font-semibold text-foreground">
-          {token.slice(2, -2)}
-        </strong>
-      );
-    } else if (token.startsWith('*') && token.endsWith('*')) {
-      parts.push(<em key={key}>{token.slice(1, -1)}</em>);
-    }
-
-    lastIndex = tokenRegex.lastIndex;
-  }
-
-  if (lastIndex < text.length) {
-    parts.push(text.slice(lastIndex));
-  }
-
-  return parts;
-}
-
-const MarkdownContent: React.FC<{ content: string; className?: string }> = ({
-  content,
-  className,
-}) => {
-  const blocks = content.split(/(```[\s\S]*?```)/g);
-
-  return (
-    <div
-      className={
-        className || 'space-y-3 text-sm leading-7 text-foreground/95 break-words'
-      }
-    >
-      {blocks.map((block, blockIdx) => {
-        if (block.startsWith('```') && block.endsWith('```')) {
-          const inner = block.slice(3, -3);
-          const firstNewline = inner.indexOf('\n');
-          const lang = firstNewline >= 0 ? inner.slice(0, firstNewline).trim() : '';
-          const code = firstNewline >= 0 ? inner.slice(firstNewline + 1) : inner;
-          return (
-            <div
-              key={blockIdx}
-              className="rounded-xl border bg-muted/30 overflow-hidden my-2"
-            >
-              {lang && (
-                <div className="px-3.5 py-1.5 border-b bg-muted/40 text-[11px] font-mono text-muted-foreground">
-                  {lang}
-                </div>
-              )}
-              <pre className="p-3.5 overflow-x-auto font-mono text-xs leading-relaxed">
-                <code>{code}</code>
-              </pre>
-            </div>
-          );
-        }
-
-        const lines = block.split('\n');
-        return (
-          <React.Fragment key={blockIdx}>
-            {lines.map((line, lineIdx) => {
-              const trimmed = line.trim();
-              if (!trimmed) {
-                return <div key={lineIdx} className="h-1" />;
-              }
-
-              if (trimmed.startsWith('### ')) {
-                return (
-                  <h4 key={lineIdx} className="font-semibold text-sm pt-2">
-                    {renderInlineMarkdown(trimmed.slice(4))}
-                  </h4>
-                );
-              }
-              if (trimmed.startsWith('## ')) {
-                return (
-                  <h3 key={lineIdx} className="font-semibold text-base pt-2">
-                    {renderInlineMarkdown(trimmed.slice(3))}
-                  </h3>
-                );
-              }
-              if (trimmed.startsWith('# ')) {
-                return (
-                  <h2 key={lineIdx} className="font-semibold text-lg pt-2">
-                    {renderInlineMarkdown(trimmed.slice(2))}
-                  </h2>
-                );
-              }
-              if (/^[-*]\s+/.test(trimmed)) {
-                return (
-                  <div key={lineIdx} className="flex items-start gap-2.5 pl-1">
-                    <span className="mt-3 h-1 w-1 rounded-full bg-muted-foreground/70 shrink-0" />
-                    <span className="flex-1">
-                      {renderInlineMarkdown(trimmed.replace(/^[-*]\s+/, ''))}
-                    </span>
-                  </div>
-                );
-              }
-              const orderedMatch = /^(\d+\.)\s+(.*)$/.exec(trimmed);
-              if (orderedMatch) {
-                return (
-                  <div key={lineIdx} className="flex items-start gap-2.5 pl-1">
-                    <span className="text-muted-foreground font-medium shrink-0">
-                      {orderedMatch[1]}
-                    </span>
-                    <span className="flex-1">
-                      {renderInlineMarkdown(orderedMatch[2])}
-                    </span>
-                  </div>
-                );
-              }
-
-              return <p key={lineIdx}>{renderInlineMarkdown(line)}</p>;
-            })}
-          </React.Fragment>
-        );
-      })}
-    </div>
-  );
-};
-
 export const ChatMessageBubble: React.FC<ChatMessageBubbleProps> = ({
   message,
   onPreviewFile,
@@ -357,7 +187,7 @@ export const ChatMessageBubble: React.FC<ChatMessageBubbleProps> = ({
             </button>
             {showReasoning && (
               <div className="ml-1.5 pl-3 border-l-2 border-border py-0.5">
-                <MarkdownContent
+                <MarkdownRenderer
                   content={message.reasoning}
                   className="space-y-2 text-xs leading-relaxed text-muted-foreground break-words"
                 />
@@ -406,7 +236,7 @@ export const ChatMessageBubble: React.FC<ChatMessageBubbleProps> = ({
 
         {/* Unboxed Editorial Assistant Prose */}
         {message.content ? (
-          <MarkdownContent content={message.content} />
+          <MarkdownRenderer content={message.content} />
         ) : message.isStreaming && !message.error ? (
           <div className="inline-flex items-center gap-1.5 py-2 text-muted-foreground">
             <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground/60 animate-bounce [animation-delay:-0.3s]" />
